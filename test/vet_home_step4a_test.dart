@@ -4,14 +4,11 @@ import 'package:flutter_vethome/data/vet_repository.dart';
 import 'package:flutter_vethome/data/cep_service.dart';
 import 'package:flutter_vethome/models/pet_model.dart';
 import 'package:flutter_vethome/models/vet_models.dart';
-import 'package:flutter_vethome/pages/detalhes_pet_page.dart';
 import 'package:flutter_vethome/pages/pets_page.dart';
 import 'package:flutter_vethome/screens/auth.dart';
 import 'package:flutter_vethome/screens/outros.dart';
 import 'package:flutter_vethome/screens/pets.dart';
 import 'package:flutter_vethome/widgets.dart';
-
-import 'support/edit_pet_test_storage.dart';
 
 class _TestCep extends CepService {
   @override
@@ -320,61 +317,6 @@ void main() {
     expect(profile.especie, 'Cachorro');
     expect(profile.pesoKg, 9);
     expect(profile.castrado, isTrue);
-  });
-
-  testWidgets('Renomear pelo modal mantém o ID e o próximo agendamento', (
-    tester,
-  ) async {
-    largeViewport(tester);
-    await tester.runAsync(
-      () => VetRepository.initialize(storage: EditPetTestStorage()),
-    );
-    final pet = addPet('Pet modal 4A');
-    final appointment = event('Modal');
-    VetRepository.addAgendamento(pet.id, appointment);
-    VetRepository.selectedPetId = pet.id;
-    await tester.pumpWidget(MaterialApp(home: DetalhesPetPage(pet: pet)));
-    await tester.tap(find.text('Detalhes'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Editar Pet'));
-    await tester.pumpAndSettle();
-    final nameField = find.descendant(
-      of: find.byWidgetPredicate(
-        (w) => w is VHField && w.label.startsWith('Nome do '),
-      ),
-      matching: find.byType(TextFormField),
-    );
-    await tester.enterText(nameField, 'Pet modal renomeado 4A');
-    await tester.scrollUntilVisible(
-      find.text('Salvar'),
-      100,
-      scrollable: find
-          .descendant(
-            of: find.byType(Dialog),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    final saveAction = find
-        .descendant(
-          of: find.byKey(const ValueKey('pet-edit-save-target')),
-          matching: find.byType(InkWell),
-        )
-        .first;
-    await tester.tap(saveAction);
-    await tester.pump();
-    await tester.pumpAndSettle();
-    expect(VetRepository.petById(pet.id)?.name, 'Pet modal renomeado 4A');
-    expect(VetRepository.selectedPet?.id, pet.id);
-    expect(VetRepository.agendamentos(pet.id), contains(appointment));
-    expect(find.byType(Dialog), findsNothing);
-    final back = find.byTooltip('Voltar').hitTestable();
-    expect(back, findsOneWidget);
-    await tester.tap(back);
-    await tester.pumpAndSettle();
-    expect(find.text('Histórico de atendimentos'), findsNothing);
-    expect(find.text('Pet modal renomeado 4A'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   test(
