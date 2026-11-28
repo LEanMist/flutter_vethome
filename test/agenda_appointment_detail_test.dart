@@ -233,11 +233,12 @@ void main() {
     );
 
     await showAtTextScale(1);
-    expect(tester.getSize(card).height, 50);
+    final normalHeight = tester.getSize(card).height;
+    expect(normalHeight, greaterThanOrEqualTo(50));
     expect(find.text(appointment.tipo), findsOneWidget);
 
     await showAtTextScale(2);
-    expect(tester.getSize(card).height, greaterThan(50));
+    expect(tester.getSize(card).height, greaterThan(normalHeight));
     expect(tester.getSize(find.text(appointment.tipo)).height, greaterThan(50));
     final accessibleCard = find.byWidgetPredicate(
       (widget) =>

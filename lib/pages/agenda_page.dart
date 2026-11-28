@@ -100,7 +100,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
           : null,
       children: [
         if (isMobile)
-          _mobileAgenda(consultasDoDia)
+          Center(child: _mobileAgenda(consultasDoDia))
         else
           Padding(
             padding: const EdgeInsets.all(20),
@@ -253,51 +253,61 @@ class _AgendaScreenState extends State<AgendaScreen> {
             scale,
             topOffset: contentOffset,
           ),
-          if (appointments.isNotEmpty) ...[
-            Positioned(
-              left: 343 * scale,
-              top: 466 * scale + contentOffset,
-              width: 20 * scale,
-              height: 20 * scale,
-              child: SizedBox.expand(
-                key: const ValueKey('agenda-chevron-up'),
-                child: ExcludeSemantics(
-                  child: Center(
-                    child: Transform.rotate(
-                      angle: -math.pi / 2,
-                      child: SvgPicture.asset(
-                        _agendaChevronUp,
-                        width: 11 * scale,
-                        height: 19.6299 * scale,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 343 * scale,
-              top: 592 * scale + contentOffset,
-              width: 20 * scale,
-              height: 20 * scale,
-              child: SizedBox.expand(
-                key: const ValueKey('agenda-chevron-down'),
-                child: ExcludeSemantics(
-                  child: Center(
-                    child: Transform.rotate(
-                      angle: math.pi / 2,
-                      child: SvgPicture.asset(
-                        _agendaChevronDown,
-                        width: 11 * scale,
-                        height: 19.6299 * scale,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          if (appointments.length > 1) ...[
+            _timelineArrow(scale, top: 466 * scale + contentOffset, up: true),
+            _timelineArrow(scale, top: 592 * scale + contentOffset, up: false),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _timelineArrow(double scale, {required double top, required bool up}) {
+    final size = 20 * scale;
+    const targetSize = 48.0;
+    final inset = (targetSize - size) / 2;
+    return Positioned(
+      left: 343 * scale - inset,
+      top: top - inset,
+      child: Builder(
+        builder: (context) => Material(
+          color: Colors.transparent,
+          child: IconButton(
+            tooltip: up ? 'Rolar agenda para cima' : 'Rolar agenda para baixo',
+            constraints: const BoxConstraints.tightFor(
+              width: targetSize,
+              height: targetSize,
+            ),
+            padding: EdgeInsets.zero,
+            onPressed: () {
+              final scroll = Scrollable.maybeOf(context)?.position;
+              if (scroll == null) return;
+              final target =
+                  scroll.pixels +
+                  (up ? -1 : 1) * scroll.viewportDimension * .65;
+              scroll.animateTo(
+                target.clamp(scroll.minScrollExtent, scroll.maxScrollExtent),
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+              );
+            },
+            icon: SizedBox.square(
+              key: ValueKey(up ? 'agenda-chevron-up' : 'agenda-chevron-down'),
+              dimension: size,
+              child: Center(
+                child: Transform.rotate(
+                  angle: (up ? -1 : 1) * math.pi / 2,
+                  child: SvgPicture.asset(
+                    up ? _agendaChevronUp : _agendaChevronDown,
+                    width: 11 * scale,
+                    height: 19.6299 * scale,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -417,7 +427,6 @@ class _AgendaScreenState extends State<AgendaScreen> {
     }
 
     final fontSize = 15 * scale;
-    if (textScaler.scale(fontSize) <= fontSize) return standardHeight;
 
     final titlePainter = TextPainter(
       text: TextSpan(
@@ -435,7 +444,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
     )..layout(maxWidth: 179 * scale);
     final titleHeight = titlePainter.height;
     titlePainter.dispose();
-    return math.max(standardHeight, titleHeight).toDouble();
+    return math.max(standardHeight, titleHeight + 12 * scale).toDouble();
   }
 
   Widget _mobileAppointment(
@@ -547,9 +556,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
                             ),
                           ],
                         )
-                      : MediaQuery.textScalerOf(context).scale(15 * scale) >
-                            15 * scale
-                      ? Text(
+                      : Text(
                           title,
                           textAlign: TextAlign.center,
                           softWrap: true,
@@ -558,19 +565,6 @@ class _AgendaScreenState extends State<AgendaScreen> {
                             fontSize: 15 * scale,
                             fontWeight: FontWeight.w600,
                             fontFamily: VH.bodyFontFamily,
-                          ),
-                        )
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: VetColors.calendarTextOnRose,
-                              fontSize: 15 * scale,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: VH.bodyFontFamily,
-                            ),
                           ),
                         ),
                 ),
