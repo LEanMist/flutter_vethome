@@ -87,7 +87,8 @@ void main() {
       '24kg',
       '23 / 03 / 2012',
       'Lulu-da-Pomerânia',
-      'Hemograma + 3',
+      'Hemograma',
+      'Outros serviços sem identificação: 3',
       'R. Augusto Cury 123 - Vila Osasco',
     ]) {
       expect(inDialog(field), findsOneWidget);

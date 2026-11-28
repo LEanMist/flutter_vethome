@@ -6,10 +6,13 @@ class GabrielaAppointment {
     required this.clientFullName,
     required this.petName,
     required this.service,
+    this.services = const [],
+    this.unnamedServiceCount = 0,
     required this.address,
     this.serviceDescription = '',
     this.imageAsset,
     this.sex,
+    this.species,
     this.weight,
     this.birthDate,
     this.breed,
@@ -18,7 +21,12 @@ class GabrielaAppointment {
 
   final String startTime, endTime, clientName, clientFullName, petName;
   final String service, serviceDescription, address;
-  final String? imageAsset, sex, weight, breed;
+  final List<String> services;
+  final int unnamedServiceCount;
+
+  List<String> get requestedServices => services.isEmpty ? [service] : services;
+
+  final String? imageAsset, species, sex, weight, breed;
   final DateTime? birthDate;
   final bool isDemonstration;
 }

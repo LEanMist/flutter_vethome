@@ -27,6 +27,7 @@ class GabrielaAppointmentDetails extends StatelessWidget {
       final s = constraints.maxWidth / 390;
       final a = appointment;
       final hasDetails =
+          a.species != null ||
           a.sex != null ||
           a.weight != null ||
           a.birthDate != null ||
@@ -148,22 +149,40 @@ class GabrielaAppointmentDetails extends StatelessWidget {
                                 horizontal: 8 * s,
                                 vertical: 10 * s,
                               ),
-                              child: Text(
-                                a.service,
-                                textAlign: TextAlign.center,
-                                style: _text(
-                                  12 * s,
-                                  font: 'MontserratAlternates',
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final name in a.requestedServices)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 2,
+                                      ),
+                                      child: Text(
+                                        name,
+                                        textAlign: TextAlign.center,
+                                        style: _text(14),
+                                      ),
+                                    ),
+                                  if (a.unnamedServiceCount != 0)
+                                    Text(
+                                      'Outros serviços sem identificação: ${a.unnamedServiceCount}',
+                                      style: _text(12),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (a.serviceDescription.isNotEmpty)
+                              Padding(
+                                padding: EdgeInsets.all(13 * s),
+                                child: Text(
+                                  a.serviceDescription,
+                                  style: _text(
+                                    12,
+                                    color: VetColors.calendarTextOnRose,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.all(13 * s),
-                              child: Text(
-                                a.serviceDescription,
-                                style: _text(10 * s, color: Colors.white),
-                              ),
-                            ),
                           ],
                         ),
                       ),
@@ -227,6 +246,14 @@ class GabrielaAppointmentDetails extends StatelessWidget {
                                     ),
                                 ],
                               ),
+                              if (a.species case final species?) ...[
+                                SizedBox(height: 5 * s),
+                                _labelled(
+                                  s,
+                                  'Espécie',
+                                  Text(species, style: _text(14)),
+                                ),
+                              ],
                               if (a.birthDate case final date?) ...[
                                 SizedBox(height: 5 * s),
                                 _labelled(

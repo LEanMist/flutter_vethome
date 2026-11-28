@@ -29,9 +29,8 @@ class _GabrielaAgendaTabState extends State<GabrielaAgendaTab> {
       clientName: 'Rambo',
       clientFullName: 'Rambo Augusto',
       petName: 'Fernando',
-      service: 'Hemograma + 3',
-      serviceDescription:
-          'Hemograma e mais 3 serviços previstos para esta consulta.',
+      service: 'Hemograma',
+      unnamedServiceCount: 3,
       address: 'R. Augusto Cury 123 - Vila Osasco',
       imageAsset: 'assets/imagens/figma/fernando.png',
       sex: 'M',
