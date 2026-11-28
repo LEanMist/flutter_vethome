@@ -33,7 +33,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: Scaffold(
           body: PetForm(title: 'Cadastrar pet', onSaved: (_) {}, onSkip: () {}),
         ),
@@ -62,7 +62,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          theme: VetTheme.light(VH.primary),
+          theme: VetTheme.light(),
           home: Scaffold(
             body: PetForm(
               title: 'Cadastrar pet',
@@ -118,7 +118,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: VetTheme.light(VH.primary),
+          theme: VetTheme.light(),
           home: Scaffold(
             body: SingleChildScrollView(
               child: PetForm(title: 'Editar pet', pet: pet, onSaved: (_) {}),

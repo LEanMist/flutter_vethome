@@ -11,7 +11,6 @@ import 'package:flutter_vethome/pages/detalhes_pet_page.dart';
 import 'package:flutter_vethome/pages/editar_pet_page.dart';
 import 'package:flutter_vethome/pages/nova_consulta_page.dart';
 import 'package:flutter_vethome/pages/pets_page.dart';
-import 'package:flutter_vethome/pages/saude_page.dart';
 import 'package:flutter_vethome/pages/vacinacao_page.dart';
 import 'package:flutter_vethome/screens/pets.dart';
 import 'package:flutter_vethome/theme/vet_colors.dart';
@@ -103,7 +102,6 @@ void main() {
             const PetsPage(),
             const EscolhaPetScreen(),
             DetalhesPetPage(pet: pet),
-            SaudePage(pet: pet),
             VacinacaoPage(pet: pet),
             const ServicosScreen(),
             const ConvenioScreen(),
@@ -111,7 +109,9 @@ void main() {
           ]) {
             await tester.pumpWidget(MaterialApp(home: screen));
             await tester.pumpAndSettle();
-            if (screen is NovaConsultaPage) {
+            if (screen is NovaConsultaPage ||
+                screen is VacinacaoPage ||
+                screen is DetalhesPetPage) {
               expect(
                 avatarImages(),
                 findsNothing,

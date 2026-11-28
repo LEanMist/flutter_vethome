@@ -140,24 +140,23 @@ class _AddressesPageState extends State<AddressesPage> {
     final addresses = VetRepository.addresses;
 
     return Scaffold(
-      extendBody: !desktop,
       backgroundColor: VetColors.pink,
-      bottomNavigationBar: SizedBox(
-        height: desktop ? 88 : 50,
-        child: VetBottomNav(
-          key: const ValueKey('addresses-bottom-navigation'),
-          selectedIndex: 4,
-          compact: !desktop,
-          onSelected: (index) =>
-              vetNavigate(context, index, selected: 4, isTabRoot: false),
-        ),
-      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1200),
           child: Column(
             children: [
-              const VetHeader(title: 'Endereços', showBack: false),
+              VetHeader(
+                title: 'Endereços',
+                onBack: () {
+                  final navigator = Navigator.of(context);
+                  if (navigator.canPop()) {
+                    navigator.pop();
+                  } else {
+                    navigator.pushReplacementNamed('/config');
+                  }
+                },
+              ),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -240,13 +239,13 @@ class _AddressesPageState extends State<AddressesPage> {
                   color: VetColors.pink,
                   child: SafeArea(
                     top: false,
-                    bottom: desktop,
+                    bottom: true,
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         0,
-                        desktop ? 0 : 31,
+                        desktop ? 12 : 31,
                         0,
-                        desktop ? 43 : 67,
+                        desktop ? 32 : 43,
                       ),
                       child: Center(
                         child: SizedBox(
@@ -321,8 +320,22 @@ class _AddressesPageState extends State<AddressesPage> {
       ),
     ];
 
-    const caption = Text('Endereço:', style: _labelStyle);
-    final description = Text(_addressLines(address), style: _valueStyle);
+    Widget detail(String label, String value) {
+      final caption = Text(label, style: _labelStyle);
+      final text = Text(value, style: _valueStyle);
+      return stackDetails
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [caption, text],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: 107, child: caption),
+                Expanded(child: text),
+              ],
+            );
+    }
 
     return Container(
       decoration: inset_shadow.BoxDecoration(
@@ -346,18 +359,14 @@ class _AddressesPageState extends State<AddressesPage> {
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(19, 11, 19, 8),
-              child: stackDetails
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [caption, description],
-                    )
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(width: 107, child: caption),
-                        Expanded(child: description),
-                      ],
-                    ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (address.name.trim().isNotEmpty)
+                    detail('Nome:', address.name),
+                  detail('Endereço:', _addressLines(address)),
+                ],
+              ),
             ),
           ),
           if (stackActions)
@@ -455,18 +464,6 @@ class AddressEditorPage extends StatelessWidget {
   final SavedAddress? address;
   final bool modal;
 
-  Future<void> _navigateFromModal(BuildContext context, int index) async {
-    final canLeave = await vetConfirmLeavingForm(
-      context,
-      title: 'Sair da edição?',
-      message:
-          'Se você ainda não salvou, as alterações do endereço serão '
-          'descartadas ao trocar de tela.',
-    );
-    if (!canLeave || !context.mounted) return;
-    vetNavigate(context, index, selected: 4, isTabRoot: false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 900;
@@ -496,12 +493,6 @@ class AddressEditorPage extends StatelessWidget {
         final saved = await VetRepository.flush();
         if (context.mounted) Navigator.pop(context, saved);
       },
-      routeButton: modal && compactEditor
-          ? VetRouteMenuButton(
-              key: const ValueKey('address-editor-modal-route-menu'),
-              onSelected: (index) => _navigateFromModal(context, index),
-            )
-          : null,
       onDelete: (value) async {
         final confirmed = await showDialog<bool>(
           context: context,

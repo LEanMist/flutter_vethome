@@ -83,13 +83,14 @@ void main() {
           expect(tester.takeException(), isNull);
         });
 
-        testWidgets('escolha de tema fica no centro', (tester) async {
+        testWidgets('Configurações tem somente ações do perfil', (
+          tester,
+        ) async {
           await _showScreen(tester, size, const GabrielaSettingsTab());
-          await tester.tap(find.text('Tema do Aplicativo'));
-          await tester.pumpAndSettle();
-          _expectCentered(tester, size);
-          expect(find.text('Rosa VetHome').hitTestable(), findsOneWidget);
-          expect(find.text('Marrom VetHome').hitTestable(), findsOneWidget);
+          expect(find.text('Tema do Aplicativo'), findsNothing);
+          expect(find.text('Suporte'), findsOneWidget);
+          expect(find.text('Histórico'), findsOneWidget);
+          expect(find.text('Sair'), findsOneWidget);
           expect(tester.takeException(), isNull);
         });
 

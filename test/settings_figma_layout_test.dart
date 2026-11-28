@@ -39,11 +39,10 @@ void main() {
 
     for (final (label, expectedTop) in const [
       ('Configurações', 46.0),
-      ('Tema do Aplicativo', 171.0),
-      ('Meus Endereços', 229.0),
-      ('Suporte', 287.0),
-      ('Histórico', 347.0),
-      ('Sair', 402.0),
+      ('Meus Endereços', 171.0),
+      ('Suporte', 229.0),
+      ('Histórico', 287.0),
+      ('Sair', 347.0),
     ]) {
       final rect = tester.getRect(find.text(label));
       final renderParagraph = tester.renderObject<RenderParagraph>(
@@ -61,10 +60,7 @@ void main() {
         expect(rect.top, closeTo(expectedTop, .5));
       } else {
         expect(paintedTop, closeTo(expectedTop, 3.1));
-        expect(
-          rect.left,
-          closeTo(label == 'Tema do Aplicativo' ? 27 : 29, 1.5),
-        );
+        expect(rect.left, closeTo(29, 3.1));
       }
       if (label != 'Configurações') {
         final style = tester.widget<Text>(find.text(label)).style!;
@@ -76,13 +72,13 @@ void main() {
     }
 
     final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
-    expect(tiles, hasLength(5));
+    expect(tiles, hasLength(4));
     for (final tile in tiles) {
       expect(tile.onTap, isNotNull);
       expect(tile.enabled, isTrue);
     }
 
-    for (var index = 0; index < 5; index++) {
+    for (var index = 0; index < 4; index++) {
       final arrow = find.byKey(ValueKey('settings-chevron-$index'));
       expect(arrow, findsOneWidget);
       expect(tester.getSize(arrow), const Size(11, 19.6299));
@@ -90,13 +86,8 @@ void main() {
     }
 
     final dividers = find.byType(Divider);
-    expect(dividers, findsNWidgets(4));
-    for (final (i, top) in const [
-      (0, 208.0),
-      (1, 267.0),
-      (2, 326.0),
-      (3, 384.0),
-    ]) {
+    expect(dividers, findsNWidgets(3));
+    for (final (i, top) in const [(0, 208.0), (1, 267.0), (2, 326.0)]) {
       final rect = tester.getRect(dividers.at(i));
 
       expect(rect.left, closeTo(12, 0.5));
@@ -170,8 +161,8 @@ void main() {
       tester,
     ) async {
       await openSettings(tester, size);
-      expect(find.byType(ListTile), findsNWidgets(5));
-      expect(find.byType(Divider), findsNWidgets(4));
+      expect(find.byType(ListTile), findsNWidgets(4));
+      expect(find.byType(Divider), findsNWidgets(3));
       expect(find.byType(VetBottomNav), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

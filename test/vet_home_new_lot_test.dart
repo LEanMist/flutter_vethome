@@ -12,7 +12,6 @@ import 'package:flutter_vethome/models/saved_address.dart';
 import 'package:flutter_vethome/models/vet_models.dart';
 import 'package:flutter_vethome/pages/pets_page.dart';
 import 'package:flutter_vethome/pages/perfil_page.dart';
-import 'package:flutter_vethome/pages/saude_page.dart';
 import 'package:flutter_vethome/pages/vacinacao_page.dart';
 import 'package:flutter_vethome/pages/nova_consulta_page.dart';
 import 'package:flutter_vethome/screens/auth.dart';
@@ -454,7 +453,7 @@ void main() {
       await t.pumpWidget(
         MaterialApp(home: VacinacaoPage(pet: VetRepository.pets.first)),
       );
-      await t.tap(find.text('Adicionar vacina'));
+      await t.tap(find.text('Adicionar'));
       await t.pumpAndSettle();
       await fill(t, 'Nome da vacina', 'Dose teste');
       await fill(
@@ -501,12 +500,6 @@ void main() {
       expect(find.text('Dose editada'), findsNothing);
       expect(find.text('Dados demonstrativos'), findsNothing);
       expect(find.text('Nenhuma vacina cadastrada'), findsOneWidget);
-      await t.pumpWidget(
-        MaterialApp(home: SaudePage(pet: VetRepository.pets.first)),
-      );
-      await t.pumpAndSettle();
-      expect(find.text('Nenhuma cadastrada'), findsOneWidget);
-      expect(find.textContaining('0/3 em dia'), findsNothing);
     },
   );
   for (final size in [const Size(390, 844), const Size(320, 640)]) {
@@ -625,35 +618,28 @@ void main() {
         expect(t.takeException(), isNull);
       },
     );
-    realWidgetTest(
-      'Saúde usa peso atual e telas alteradas sem overflow em $size',
-      (t) async {
-        await VetRepository.initialize(storage: widgetStorage);
-        viewport(t, size);
-        final old = VetRepository.pets.first;
-        await (() async {
-          VetRepository.updatePet(old, old.copyWith(weightKg: 14.24));
-          await VetRepository.flush();
-        })();
-        VetRepository.selectedPetId = old.id;
-        for (final page in [
-          SaudePage(pet: old),
-          VacinacaoPage(pet: old),
-          NovaConsultaPage(pet: old, service: 'V10', plan: 'Particular'),
-          const ServicosScreen(),
-          const ConvenioScreen(),
-        ]) {
-          await t.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
-          await t.pumpAndSettle();
-          if (page is SaudePage) expect(find.text('14,2 kg'), findsOneWidget);
-          expect(
-            t.takeException(),
-            isNull,
-            reason: page.runtimeType.toString(),
-          );
-        }
-      },
-    );
+    realWidgetTest('Vacinação e fluxo de consulta sem overflow em $size', (
+      t,
+    ) async {
+      await VetRepository.initialize(storage: widgetStorage);
+      viewport(t, size);
+      final old = VetRepository.pets.first;
+      await (() async {
+        VetRepository.updatePet(old, old.copyWith(weightKg: 14.24));
+        await VetRepository.flush();
+      })();
+      VetRepository.selectedPetId = old.id;
+      for (final page in [
+        VacinacaoPage(pet: old),
+        NovaConsultaPage(pet: old, service: 'V10', plan: 'Particular'),
+        const ServicosScreen(),
+        const ConvenioScreen(),
+      ]) {
+        await t.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: page.runtimeType.toString());
+      }
+    });
     realWidgetTest(
       'Agenda mantém grade Figma e horários reais e legados em $size',
       (t) async {

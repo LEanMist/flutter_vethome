@@ -77,8 +77,8 @@ void main() {
         tester,
       ) async {
         await openVaccination(tester, viewport, scale);
-        expect(find.text('Carteira de vacinação'), findsOneWidget);
-        final add = find.widgetWithText(TextButton, 'Adicionar vacina');
+        expect(find.text('Vacinação'), findsOneWidget);
+        final add = find.widgetWithText(TextButton, 'Adicionar');
         expect(add, findsOneWidget);
         expect(tester.takeException(), isNull);
 
@@ -195,10 +195,6 @@ void main() {
       await openVaccination(tester, const Size(390, 844), 1.0);
       final semantics = tester.ensureSemantics();
       try {
-        expect(
-          find.bySemanticsLabel(RegExp(r'^Resumo demonstrativo:')),
-          findsOneWidget,
-        );
         expect(find.text('Demonstração'), findsNWidgets(3));
         expect(
           find.bySemanticsLabel(RegExp(r'^Vacina demonstrativa:')),

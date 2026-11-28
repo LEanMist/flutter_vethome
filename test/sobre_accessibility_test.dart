@@ -27,7 +27,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         MaterialApp(
-          theme: VetTheme.light(VH.primary),
+          theme: VetTheme.light(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,

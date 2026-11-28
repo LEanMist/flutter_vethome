@@ -255,7 +255,7 @@ void main() {
 
     await tester.tap(find.text('Detalhes'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Editar'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Editar Pet'));
     await tester.pumpAndSettle();
 
     expect(find.text('Editar pet'), findsNothing);
@@ -265,7 +265,6 @@ void main() {
       'Data de Nascimento',
       'Espécie',
       'Castração',
-      'Excluir',
     ]) {
       expect(
         find.descendant(

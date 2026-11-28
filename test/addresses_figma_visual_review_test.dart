@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('ADRESS_PAGE: cartão, botão e barra inferior em 390×844', (
+  testWidgets('ADRESS_PAGE: cartão, botão e retorno em 390×844', (
     tester,
   ) async {
     await showAddresses(tester, const Size(390, 844));
@@ -125,8 +125,8 @@ void main() {
       expect(textStyle.fontWeight, FontWeight.bold);
     }
 
-    expect(find.text('Nome:'), findsNothing);
-    expect(find.text('Casa da Irmã'), findsNothing);
+    expect(find.text('Nome:'), findsOneWidget);
+    expect(find.text('Casa da Irmã'), findsOneWidget);
     for (final (label, size) in [('Endereço:', 18.0)]) {
       final text = tester.widget<Text>(find.text(label));
       expect(text.style?.fontFamily, PetsTheme.fontComfortaa);
@@ -180,21 +180,8 @@ void main() {
     expect(buttonText.fontSize, 15);
     expect(buttonText.fontWeight, FontWeight.bold);
 
-    final nav = find.byType(VetBottomNav);
-    expect(nav, findsOneWidget);
-    expect(tester.getRect(nav), const Rect.fromLTWH(0, 794, 390, 50));
-    expect(
-      find.descendant(
-        of: nav,
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Semantics &&
-              widget.properties.label == 'Configurações' &&
-              widget.properties.selected == true,
-        ),
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(VetBottomNav), findsNothing);
+    expect(find.byTooltip('Voltar').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -365,7 +352,7 @@ void main() {
       await showAddresses(tester, viewport);
       expect(find.text('Endereços'), findsOneWidget);
       expect(find.text('Novo Endereço'), findsOneWidget);
-      expect(find.byType(VetBottomNav), findsOneWidget);
+      expect(find.byType(VetBottomNav), findsNothing);
       if (viewport.width >= 900) {
         final card = find
             .ancestor(

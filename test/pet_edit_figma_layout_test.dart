@@ -31,7 +31,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: VetTheme.light(VH.primary),
+          theme: VetTheme.light(),
           home: Scaffold(body: EditarPetPage(pet: pet, modal: true)),
         ),
       );
@@ -232,7 +232,7 @@ void main() {
     final savedValues = <PetFormValue>[];
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: Scaffold(
           body: Center(
             child: SizedBox(
@@ -305,7 +305,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: Scaffold(body: EditarPetPage(pet: pet, modal: true)),
       ),
     );
@@ -338,7 +338,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       await tester.pumpWidget(
         MaterialApp(
-          theme: VetTheme.light(VH.primary),
+          theme: VetTheme.light(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,

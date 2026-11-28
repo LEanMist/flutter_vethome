@@ -30,7 +30,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: MediaQuery(
           data: MediaQueryData.fromView(
             tester.view,
@@ -60,7 +60,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: MediaQuery(
           data: MediaQueryData.fromView(
             tester.view,

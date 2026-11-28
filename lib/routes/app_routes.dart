@@ -19,7 +19,6 @@ import '../pages/editar_pet_page.dart';
 import '../pages/login_page.dart';
 import '../pages/perfil_page.dart';
 import '../pages/pets_page.dart';
-import '../pages/saude_page.dart';
 import '../pages/sobre_page.dart';
 import '../pages/splashScreen.dart';
 import '../pages/sucessoScreen.dart';
@@ -148,7 +147,6 @@ class AppRoutes {
           ? ModalRoute.of(context)!.settings.arguments as DateTime
           : null,
     ),
-    '/saude': (context) => _petPage(context, (pet) => SaudePage(pet: pet)),
     '/vacinacao': (context) =>
         _petPage(context, (pet) => VacinacaoPage(pet: pet)),
     '/agendamentos': (context) =>

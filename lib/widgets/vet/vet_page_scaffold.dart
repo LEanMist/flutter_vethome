@@ -116,9 +116,7 @@ class VetPageScaffold extends StatelessWidget {
       backgroundColor: VetColors.pink,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          if (headerOverlap > 0 &&
-              width < VH.desktopBreakpoint &&
-              footer == null) {
+          if (headerOverlap > 0 && width < VH.desktopBreakpoint) {
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
@@ -147,6 +145,7 @@ class VetPageScaffold extends StatelessWidget {
                         ),
                       ),
                     ),
+                    ?footerContent,
                     navigation,
                   ],
                 ),

@@ -60,7 +60,7 @@ void main() {
         'Novo agendamento',
         'Detalhes',
         'Editar pet',
-        'Saúde',
+        'Endereços',
         'Vacinação',
         'Agenda',
       ]) {

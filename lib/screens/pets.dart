@@ -31,38 +31,20 @@ Future<void> openPetChoiceDialog(BuildContext context) async {
     builder: (dialogContext) => EscolhaPetScreen(
       compact: true,
       onPetSelected: (id) => Navigator.pop(dialogContext, id),
-      onRouteSelected: (index) =>
-          Navigator.pop(dialogContext, _PetChoiceNavigation(index)),
     ),
   );
   if (!context.mounted || result == null) return;
-  if (result is _PetChoiceNavigation) {
-    vetNavigate(context, result.destination, selected: 3, isTabRoot: true);
-    return;
-  }
   if (result is! String) return;
 
   VetRepository.selectedPetId = result;
   Navigator.pushNamed(context, '/servicos');
 }
 
-class _PetChoiceNavigation {
-  const _PetChoiceNavigation(this.destination);
-
-  final int destination;
-}
-
 class EscolhaPetScreen extends StatefulWidget {
-  const EscolhaPetScreen({
-    super.key,
-    this.compact = false,
-    this.onPetSelected,
-    this.onRouteSelected,
-  });
+  const EscolhaPetScreen({super.key, this.compact = false, this.onPetSelected});
 
   final bool compact;
   final ValueChanged<String>? onPetSelected;
-  final ValueChanged<int>? onRouteSelected;
 
   @override
   State<EscolhaPetScreen> createState() => _EscolhaPetScreenState();
@@ -192,22 +174,6 @@ class _EscolhaPetScreenState extends State<EscolhaPetScreen> {
         color: VetColors.petChoicePanel,
         child: Stack(
           children: [
-            if (widget.compact)
-              Positioned(
-                right: 4 * scale,
-                top: 54 * scale,
-                child: VetRouteMenuButton(
-                  key: const ValueKey('pet-choice-route-menu'),
-                  onSelected: (index) {
-                    final onRouteSelected = widget.onRouteSelected;
-                    if (onRouteSelected != null) {
-                      onRouteSelected(index);
-                    } else {
-                      Navigator.pop(context, _PetChoiceNavigation(index));
-                    }
-                  },
-                ),
-              ),
             Positioned(
               top: 37 * scale,
               left: 37 * scale,

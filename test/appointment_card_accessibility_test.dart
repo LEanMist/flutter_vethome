@@ -39,7 +39,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: Scaffold(
           body: AppointmentCard(pet: pet, event: event),
         ),

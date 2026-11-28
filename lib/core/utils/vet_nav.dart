@@ -1,26 +1,5 @@
 import 'package:flutter/material.dart';
 
-class VetRouteMenuButton extends StatelessWidget {
-  const VetRouteMenuButton({super.key, required this.onSelected});
-
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<int>(
-    tooltip: 'Trocar de tela',
-    padding: EdgeInsets.zero,
-    icon: const Icon(Icons.apps_rounded),
-    onSelected: onSelected,
-    itemBuilder: (context) => const [
-      PopupMenuItem(value: 0, child: Text('Pets')),
-      PopupMenuItem(value: 1, child: Text('Perfil')),
-      PopupMenuItem(value: 2, child: Text('Conversa')),
-      PopupMenuItem(value: 3, child: Text('Agenda')),
-      PopupMenuItem(value: 4, child: Text('Configurações')),
-    ],
-  );
-}
-
 Future<bool> vetConfirmLeavingForm(
   BuildContext context, {
   required String title,

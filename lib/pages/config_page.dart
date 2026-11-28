@@ -4,7 +4,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../auth/auth_session.dart';
 import '../data/local_data_manager.dart';
 import '../data/local_storage.dart';
-import '../data/theme_preferences.dart';
 import '../data/vet_repository.dart';
 import '../theme.dart';
 import '../theme/vet_colors.dart';
@@ -29,65 +28,6 @@ Widget _withExitDialogActions(Widget dialog) => _withBrownDialogActions(
   ),
 );
 
-class _ThemeColorWheel extends StatelessWidget {
-  const _ThemeColorWheel({required this.selectedColor});
-
-  final Color selectedColor;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    key: const ValueKey('theme-color-wheel-frame'),
-    width: 264,
-    height: 261,
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: VetColors.pink,
-      borderRadius: BorderRadius.circular(30),
-    ),
-    child: Stack(
-      children: [
-        Positioned(
-          left: 12,
-          top: 12,
-          width: 239,
-          height: 237,
-          child: Image.asset(
-            'assets/imagens/figma/image-8.png',
-            key: const ValueKey('theme-color-wheel-image'),
-            fit: BoxFit.fill,
-          ),
-        ),
-        Positioned(
-          left: 15,
-          top: 14,
-          width: 236,
-          height: 236,
-          child: Container(
-            key: const ValueKey('theme-color-wheel-ring'),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: VetColors.rose, width: 5),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 119,
-          top: 118,
-          width: 28,
-          height: 28,
-          child: Container(
-            key: const ValueKey('theme-color-wheel-selection'),
-            decoration: BoxDecoration(
-              color: selectedColor,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 class ConfigScreen extends StatelessWidget {
   const ConfigScreen({super.key, this.clearLocalUserData});
 
@@ -98,7 +38,6 @@ class ConfigScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <({String label, VoidCallback action})>[
-      (label: 'Tema do Aplicativo', action: () => _chooseTheme(context)),
       (
         label: 'Meus Endereços',
         action: () => Navigator.pushNamed(context, '/enderecos'),
@@ -152,109 +91,6 @@ class ConfigScreen extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  Future<void> _chooseTheme(BuildContext context) async {
-    const colors = ThemePreferences.options;
-    var selected = VH.themeSeed.value;
-    final color = await showDialog<Color>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => _withBrownDialogActions(
-          AlertDialog(
-            backgroundColor: VH.background,
-            scrollable: true,
-            insetPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 24,
-            ),
-            contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 0),
-            title: const Text('Tema do Aplicativo'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  // Reserve espaço para a paleta quando a janela for baixa.
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * .44,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: _ThemeColorWheel(selectedColor: selected),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 0,
-                  children: [
-                    for (final palette in colors)
-                      Semantics(
-                        key: ValueKey('theme-swatch-target-${palette.name}'),
-                        button: true,
-                        selected: selected == palette.color,
-                        label: 'Tema ${palette.name}',
-                        child: Tooltip(
-                          message: palette.name,
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () =>
-                                setDialogState(() => selected = palette.color),
-                            child: SizedBox.square(
-                              dimension: 48,
-                              child: Center(
-                                child: CircleAvatar(
-                                  key: ValueKey(
-                                    'theme-swatch-visual-${palette.name}',
-                                  ),
-                                  radius: selected == palette.color ? 19 : 16,
-                                  backgroundColor: palette.color,
-                                  child: selected == palette.color
-                                      ? Icon(
-                                          Icons.check,
-                                          color: VetColors.foregroundOn(
-                                            palette.color,
-                                          ),
-                                          size: 18,
-                                        )
-                                      : null,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancelar'),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(context, selected),
-                child: const Text('Confirmar'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (color != null) {
-      VH.themeSeed.value = color;
-      final saved = await ThemePreferences.save(color);
-      if (!context.mounted || saved) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Tema aplicado nesta sessão, mas não foi possível salvá-lo.',
-            ),
-          ),
-        );
-    }
   }
 
   void _showSupport(BuildContext context) {

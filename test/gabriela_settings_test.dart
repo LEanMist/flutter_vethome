@@ -1,65 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_vethome/data/theme_preferences.dart';
 import 'package:flutter_vethome/pages/gabriela/gabriela_area_page.dart';
-import 'package:flutter_vethome/theme.dart';
-import 'package:flutter_vethome/theme/vet_colors.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    VH.themeSeed.value = VetColors.brown;
-  });
-  tearDown(() => VH.themeSeed.value = VetColors.brown);
-  testWidgets('cores escolhidas correspondem aos nomes exibidos', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: GabrielaSettingsTab())),
-    );
-    await tester.tap(find.text('Tema do Aplicativo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Rosa VetHome'));
-    await tester.pumpAndSettle();
-    expect(VH.themeSeed.value, VetColors.rose);
-    VH.themeSeed.value = VetColors.brown;
-    await (await SharedPreferences.getInstance()).reload();
-    await ThemePreferences.load();
-    expect(VH.themeSeed.value, VetColors.rose);
-    await tester.tap(find.text('Tema do Aplicativo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Marrom VetHome'));
-    await tester.pumpAndSettle();
-    expect(VH.themeSeed.value, VetColors.brown);
-  });
-
-  testWidgets('gravação recusada mantém a paleta e informa falha', (
-    tester,
-  ) async {
-    SharedPreferencesStorePlatform.instance = _PaletteWriteFailure();
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: GabrielaSettingsTab())),
-    );
-    await tester.tap(find.text('Tema do Aplicativo'));
-    await tester.pumpAndSettle();
-    expect(find.text('Paleta de cores'), findsOneWidget);
-    await tester.tap(find.text('Rosa VetHome'));
-    await tester.pumpAndSettle();
-    expect(VH.themeSeed.value, VetColors.brown);
-    expect(
-      find.text('Não foi possível salvar a paleta de cores.'),
-      findsOneWidget,
-    );
-  });
-
   testWidgets('histórico vazio e suporte exibem o que está disponível', (
     tester,
   ) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: GabrielaSettingsTab())),
     );
+    expect(find.text('Tema do Aplicativo'), findsNothing);
     await tester.tap(find.text('Histórico'));
     await tester.pumpAndSettle();
     expect(
@@ -100,12 +50,4 @@ void main() {
     expect(find.text('Login Gabriela'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-}
-
-class _PaletteWriteFailure extends InMemorySharedPreferencesStore {
-  _PaletteWriteFailure() : super.empty();
-
-  @override
-  Future<bool> setValue(String valueType, String key, Object value) async =>
-      false;
 }

@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset_shadow;
@@ -335,7 +334,7 @@ class _LoginPageState extends State<LoginPage> {
                             padding: EdgeInsets.only(
                               left: reserveBackSpace ? 56 : 8,
                               top: noticeTop,
-                              right: kDebugMode ? 64 : 8,
+                              right: 8,
                               bottom: 12,
                             ),
                             child: Align(
@@ -349,9 +348,7 @@ class _LoginPageState extends State<LoginPage> {
                                     : DemoModeNotice(
                                         compact: true,
                                         multiline:
-                                            kDebugMode ||
-                                            stackActions ||
-                                            reserveBackSpace,
+                                            stackActions || reserveBackSpace,
                                         message: demoMode
                                             ? 'Demonstração · use dados fictícios'
                                             : 'Acesso indisponível nesta versão',

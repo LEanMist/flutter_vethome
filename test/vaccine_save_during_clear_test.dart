@@ -45,7 +45,7 @@ void main() {
     await VetRepository.initialize(storage: storage);
     final pet = VetRepository.pets.first;
     await tester.pumpWidget(MaterialApp(home: VacinacaoPage(pet: pet)));
-    await tester.tap(find.text('Adicionar vacina'));
+    await tester.tap(find.text('Adicionar'));
     await tester.pumpAndSettle();
     await tester.enterText(
       vaccineInput('Nome da vacina'),
@@ -67,7 +67,7 @@ void main() {
     await tester.tap(find.text('Salvar vacina'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Adicionar vacina'), findsWidgets);
+    expect(find.text('Adicionar'), findsWidgets);
     expect(
       find.byKey(const ValueKey('vaccine-storage-clearing-message')),
       findsOneWidget,

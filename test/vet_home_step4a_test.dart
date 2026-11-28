@@ -1,4 +1,3 @@
-import 'package:flutter_vethome/auth/authentication.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_vethome/data/vet_repository.dart';
@@ -6,15 +5,13 @@ import 'package:flutter_vethome/data/cep_service.dart';
 import 'package:flutter_vethome/models/pet_model.dart';
 import 'package:flutter_vethome/models/vet_models.dart';
 import 'package:flutter_vethome/pages/detalhes_pet_page.dart';
-import 'package:flutter_vethome/pages/nova_consulta_page.dart';
 import 'package:flutter_vethome/pages/pets_page.dart';
-import 'package:flutter_vethome/pages/teste_page.dart';
 import 'package:flutter_vethome/screens/auth.dart';
 import 'package:flutter_vethome/screens/outros.dart';
 import 'package:flutter_vethome/screens/pets.dart';
 import 'package:flutter_vethome/widgets.dart';
 
-import 'support/demo_auth.dart';
+import 'support/edit_pet_test_storage.dart';
 
 class _TestCep extends CepService {
   @override
@@ -329,6 +326,9 @@ void main() {
     tester,
   ) async {
     largeViewport(tester);
+    await tester.runAsync(
+      () => VetRepository.initialize(storage: EditPetTestStorage()),
+    );
     final pet = addPet('Pet modal 4A');
     final appointment = event('Modal');
     VetRepository.addAgendamento(pet.id, appointment);
@@ -336,7 +336,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: DetalhesPetPage(pet: pet)));
     await tester.tap(find.text('Detalhes'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Editar'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Editar Pet'));
     await tester.pumpAndSettle();
     final nameField = find.descendant(
       of: find.byWidgetPredicate(
@@ -362,12 +362,17 @@ void main() {
         )
         .first;
     await tester.tap(saveAction);
+    await tester.pump();
     await tester.pumpAndSettle();
     expect(VetRepository.petById(pet.id)?.name, 'Pet modal renomeado 4A');
     expect(VetRepository.selectedPet?.id, pet.id);
     expect(VetRepository.agendamentos(pet.id), contains(appointment));
-    await tester.tap(find.byTooltip('Voltar'));
+    expect(find.byType(Dialog), findsNothing);
+    final back = find.byTooltip('Voltar').hitTestable();
+    expect(back, findsOneWidget);
+    await tester.tap(back);
     await tester.pumpAndSettle();
+    expect(find.text('Histórico de atendimentos'), findsNothing);
     expect(find.text('Pet modal renomeado 4A'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -425,30 +430,7 @@ void main() {
   });
 
   testWidgets(
-    'Catálogo aberto não usa pet antigo depois de excluir todos os pets',
-    (tester) async {
-      largeViewport(tester);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: withDemoAuth(const TestePage(), role: UserRole.cliente),
-        ),
-      );
-      await tester.scrollUntilVisible(find.text('Nova consulta'), 250);
-      await tester.ensureVisible(find.text('Nova consulta'));
-      await tester.pumpAndSettle();
-      for (final pet in [...VetRepository.pets]) {
-        VetRepository.removePet(pet);
-      }
-      await tester.tap(find.text('Nova consulta'));
-      await tester.pumpAndSettle();
-      expect(find.byType(PetsPage), findsOneWidget);
-      expect(find.byType(NovaConsultaPage), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'Zero pets não quebra Pets, escolha, serviços, convênio, agenda ou catálogo',
+    'Zero pets não quebra Pets, escolha, serviços, convênio, agenda',
     (tester) async {
       largeViewport(tester);
       for (final pet in [...VetRepository.pets]) {
@@ -460,16 +442,11 @@ void main() {
         const ServicosScreen(),
         const ConvenioScreen(),
         const AgendaScreen(),
-        withDemoAuth(const TestePage(), role: UserRole.cliente),
       ]) {
         await tester.pumpWidget(MaterialApp(home: screen));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
-      await tester.tap(find.text('Detalhes do pet'));
-      await tester.pumpAndSettle();
-      expect(find.byType(PetsPage), findsOneWidget);
-      expect(find.byType(DetalhesPetPage), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

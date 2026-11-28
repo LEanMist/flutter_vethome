@@ -11,7 +11,6 @@ import 'package:flutter_vethome/pages/perfil_page.dart';
 import 'package:flutter_vethome/pages/pets_page.dart';
 import 'package:flutter_vethome/pages/sobre_page.dart';
 import 'package:flutter_vethome/screens/pets.dart';
-import 'package:flutter_vethome/theme.dart';
 import 'package:flutter_vethome/widgets/vet/vet_bottom_nav.dart';
 import 'package:flutter_vethome/widgets.dart';
 
@@ -234,7 +233,7 @@ void main() {
     }
   });
 
-  testWidgets('detalhes móvel: composição anterior em 320 e 390 px', (
+  testWidgets('detalhes móvel: composição atual em 320 e 390 px', (
     tester,
   ) async {
     final pet = VetRepository.pets.first;
@@ -248,14 +247,12 @@ void main() {
         final button = find.ancestor(
           of: find.text(label),
           matching: find.byWidgetPredicate(
-            (widget) => widget is OutlinedButton,
+            (widget) => widget is ElevatedButton,
           ),
         );
         await tester.ensureVisible(button);
         await tester.pumpAndSettle();
         expect(button.hitTestable(), findsOneWidget);
-        final style = tester.widget<OutlinedButton>(button).style;
-        expect(style?.textStyle?.resolve({})?.fontFamily, VH.bodyFontFamily);
       }
 
       await checkRecordButton('Vacinação');
@@ -266,7 +263,7 @@ void main() {
       await tester.ensureVisible(find.text('Detalhes'));
       await tester.tap(find.text('Detalhes'));
       await tester.pumpAndSettle();
-      await checkRecordButton('Saúde');
+      expect(find.text('Saúde'), findsNothing);
       final back = find.byTooltip('Voltar');
       await tester.ensureVisible(back);
       await tester.tap(back);
@@ -278,17 +275,16 @@ void main() {
   testWidgets('detalhes móvel: dados e histórico ficam na página de detalhes', (
     tester,
   ) async {
-    final pet = VetRepository.pets.first;
     for (final size in const [Size(320, 640), Size(390, 844)]) {
       await pumpMobileDetails(tester, size);
       expect(find.text('Espécie'), findsNothing);
       expect(find.text('Castração'), findsNothing);
       await tester.tap(find.text('Detalhes'));
       await tester.pumpAndSettle();
-      expect(find.text('Espécie'), findsOneWidget);
-      expect(find.text('Castração'), findsOneWidget);
-      expect(find.text(pet.species!), findsOneWidget);
-      expect(find.text('Castrado'), findsOneWidget);
+      expect(find.text('Saúde'), findsNothing);
+      expect(find.text('Peso'), findsOneWidget);
+      expect(find.text('Raça'), findsOneWidget);
+      expect(find.text('Excluir Pet'), findsOneWidget);
       expect(find.text('Histórico de atendimentos'), findsOneWidget);
       expect(find.text('Dados demonstrativos'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'Detalhes em $size');
@@ -303,7 +299,7 @@ void main() {
       await pumpMobileDetails(tester, size);
       await tester.tap(find.text('Detalhes'));
       await tester.pumpAndSettle();
-      final edit = find.widgetWithText(ElevatedButton, 'Editar');
+      final edit = find.widgetWithText(ElevatedButton, 'Editar Pet');
       await tester.ensureVisible(edit);
       await tester.tap(edit);
       await tester.pumpAndSettle();
@@ -341,7 +337,7 @@ void main() {
       final last = find.text('Pesagem e avaliação');
       await tester.ensureVisible(last);
       await tester.pumpAndSettle();
-      final edit = find.widgetWithText(ElevatedButton, 'Editar');
+      final edit = find.widgetWithText(ElevatedButton, 'Editar Pet');
       expect(
         tester.getBottomLeft(last).dy,
         lessThan(tester.getTopLeft(edit).dy),

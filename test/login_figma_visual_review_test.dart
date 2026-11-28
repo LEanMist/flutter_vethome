@@ -32,7 +32,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: demoLogin(),
         routes: {
           '/pets': (_) => const Scaffold(body: Text('Pets de teste')),
@@ -202,7 +202,7 @@ void main() {
     addTearDown(tester.view.resetViewPadding);
 
     await tester.pumpWidget(
-      MaterialApp(theme: VetTheme.light(VH.primary), home: demoLogin()),
+      MaterialApp(theme: VetTheme.light(), home: demoLogin()),
     );
     await tester.pumpAndSettle();
 
@@ -288,7 +288,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: demoLogin(),
         routes: {
           '/pets': (_) => const Scaffold(body: Text('Pets de teste')),
@@ -578,7 +578,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.pumpWidget(
           MaterialApp(
-            theme: VetTheme.light(VH.primary),
+            theme: VetTheme.light(),
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(
                 context,

@@ -595,10 +595,7 @@ void main() {
     addTearDown(tester.view.resetViewPadding);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: VetTheme.light(VH.primary),
-        home: const EnderecoScreen(),
-      ),
+      MaterialApp(theme: VetTheme.light(), home: const EnderecoScreen()),
     );
     await tester.pumpAndSettle();
 
@@ -715,7 +712,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('edição compacta de endereço também oferece troca de tela', (
+  testWidgets('edição compacta de endereço não inclui atalho de navegação', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -746,27 +743,7 @@ void main() {
     await tester.tap(find.text('Abrir edição'));
     await tester.pumpAndSettle();
 
-    final routeMenu = find.byKey(
-      const ValueKey('address-editor-modal-route-menu'),
-    );
-    expect(routeMenu, findsOneWidget);
-    await tester.tap(routeMenu);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Configurações').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Sair da edição?'), findsOneWidget);
-
-    await tester.tap(find.text('Continuar editando'));
-    await tester.pumpAndSettle();
-    expect(routeMenu, findsOneWidget);
-
-    await tester.tap(routeMenu);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Configurações').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sair sem salvar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Config destino'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(find.byTooltip('Trocar de tela'), findsNothing);
+    expect(find.byType(AddressForm), findsOneWidget);
   });
 }

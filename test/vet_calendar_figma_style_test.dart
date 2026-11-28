@@ -39,7 +39,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: Scaffold(
           body: Center(
             child: RepaintBoundary(
@@ -77,7 +77,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(
             context,

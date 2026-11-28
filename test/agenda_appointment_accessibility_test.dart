@@ -114,7 +114,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       await tester.pumpWidget(
         MaterialApp(
-          theme: VetTheme.light(VH.primary),
+          theme: VetTheme.light(),
           home: AgendaScreen(initialDate: DateTime(2026, 1, 13)),
         ),
       );

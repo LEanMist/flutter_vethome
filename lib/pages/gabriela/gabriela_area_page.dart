@@ -6,7 +6,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../auth/auth_session.dart';
 import '../../core/utils/pet_photo.dart';
 import '../../data/gabriela_profile_repository.dart';
-import '../../data/theme_preferences.dart';
 import '../../theme.dart';
 import '../../theme/vet_colors.dart';
 import '../../widgets.dart' show VHHeader;
@@ -367,61 +366,8 @@ class _DashedProfileOutlinePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class GabrielaSettingsTab extends StatefulWidget {
+class GabrielaSettingsTab extends StatelessWidget {
   const GabrielaSettingsTab({super.key});
-
-  @override
-  State<GabrielaSettingsTab> createState() => _GabrielaSettingsTabState();
-}
-
-class _GabrielaSettingsTabState extends State<GabrielaSettingsTab> {
-  bool _choosingPalette = false;
-
-  Future<void> _chooseTheme(BuildContext context) async {
-    if (_choosingPalette) return;
-    _choosingPalette = true;
-    try {
-      final palette = await showVetCenteredDialog<Color>(
-        context: context,
-        builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ListTile(
-                title: Text(
-                  'Paleta de cores',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text('A aparência permanece clara.'),
-              ),
-              for (final option in ThemePreferences.options)
-                ListTile(
-                  leading: CircleAvatar(backgroundColor: option.color),
-                  title: Text('${option.name} VetHome'),
-                  selected: option.color == VH.themeSeed.value,
-                  trailing: option.color == VH.themeSeed.value
-                      ? const Icon(Icons.check)
-                      : null,
-                  onTap: () => Navigator.pop(context, option.color),
-                ),
-            ],
-          ),
-        ),
-      );
-      if (palette == null || palette == VH.themeSeed.value) return;
-      if (await ThemePreferences.save(palette)) {
-        VH.themeSeed.value = palette;
-      } else if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Não foi possível salvar a paleta de cores.'),
-          ),
-        );
-      }
-    } finally {
-      _choosingPalette = false;
-    }
-  }
 
   void _showSupport(BuildContext context) => showDialog<void>(
     context: context,
@@ -468,7 +414,6 @@ class _GabrielaSettingsTabState extends State<GabrielaSettingsTab> {
   @override
   Widget build(BuildContext context) {
     final actions = <({String label, VoidCallback onTap})>[
-      (label: 'Tema do Aplicativo', onTap: () => _chooseTheme(context)),
       (label: 'Suporte', onTap: () => _showSupport(context)),
       (label: 'Histórico', onTap: () => _showHistory(context)),
       (label: 'Sair', onTap: () => AuthScope.signOut(context)),

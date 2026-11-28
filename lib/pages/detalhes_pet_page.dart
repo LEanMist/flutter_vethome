@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../core/utils/formatters.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../core/utils/pet_images.dart';
 import '../core/utils/pet_photo.dart';
 import '../core/utils/vet_nav.dart';
 import '../data/vet_repository.dart';
 import '../models/pet_model.dart';
 import '../models/vet_models.dart';
 import '../pages/editar_pet_page.dart';
-import '../theme.dart';
 import '../theme/vet_colors.dart';
 import '../widgets/vet/vet_card.dart';
 import '../widgets/vet/vet_page_scaffold.dart';
@@ -28,21 +30,29 @@ class _PetInformationPage extends StatefulWidget {
   const _PetInformationPage({required this.pet, required this.onEdit});
 
   final PetModel pet;
-  final Future<bool> Function() onEdit;
+  final Future<void> Function() onEdit;
 
   @override
   State<_PetInformationPage> createState() => _PetInformationPageState();
 }
 
 class _PetInformationPageState extends State<_PetInformationPage> {
-  Future<void> _edit() async {
-    final deleted = await widget.onEdit();
-    if (!mounted) return;
-    if (deleted) {
-      Navigator.pop(context, true);
-    } else {
-      setState(() {});
+  bool _deleting = false;
+
+  Future<void> _delete(PetModel pet) async {
+    if (_deleting) return;
+    setState(() => _deleting = true);
+    try {
+      final deleted = await confirmAndDeletePet(context, pet);
+      if (mounted && deleted) Navigator.pop(context, true);
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
+  }
+
+  Future<void> _edit() async {
+    await widget.onEdit();
+    if (mounted) setState(() {});
   }
 
   @override
@@ -96,125 +106,108 @@ class _PetInformationPageState extends State<_PetInformationPage> {
       null || '' => 'Não informado',
       _ => pet.sex!,
     };
-    return VetPageScaffold(
-      title: 'Detalhes',
-      pet: pet,
-      footer: Row(
-        children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                textStyle: const TextStyle(fontFamily: VH.bodyFontFamily),
-              ),
-              onPressed: () => Navigator.pushNamed(
-                context,
-                '/saude',
-                arguments: {'petId': pet.id},
-              ),
-              icon: const Icon(Icons.favorite_outline),
-              label: const Text('Saúde'),
+    return PopScope(
+      canPop: !_deleting,
+      child: VetPageScaffold(
+        title: 'Detalhes',
+        pet: pet,
+        footer: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 332),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    style: _petSecondaryAction,
+                    onPressed: _deleting ? null : _edit,
+                    child: const Text('Editar Pet'),
+                  ),
+                ),
+                const SizedBox(width: 44),
+                Expanded(
+                  child: ElevatedButton(
+                    style: _petSecondaryAction,
+                    onPressed: _deleting ? null : () => _delete(pet),
+                    child: const Text('Excluir Pet'),
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton.icon(
-              onPressed: _edit,
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('Editar'),
-            ),
-          ),
-        ],
-      ),
-      footerReserveHeight: 64,
-      children: [
-        VetCard(
-          flat: true,
-          color: VetColors.rose.withValues(alpha: .25),
-          child: Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: datum('Gênero/Sexo', sex, Icons.transgender)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: datum(
-                      'Peso',
-                      pet.weightKg == null
-                          ? 'Não informado'
-                          : fmtPeso(pet.weightKg!),
-                      Icons.monitor_weight_outlined,
-                    ),
-                  ),
-                ],
-              ),
-              datum(
-                'Data de nascimento',
-                pet.birthDate == null
-                    ? 'Não informada'
-                    : fmtData(pet.birthDate!),
-                Icons.cake_outlined,
-              ),
-              datum(
-                'Raça',
-                pet.breed?.trim().isNotEmpty == true
-                    ? pet.breed!
-                    : 'Não informada',
-                Icons.pets,
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: datum(
-                      'Espécie',
-                      pet.species ?? 'Não informada',
-                      Icons.category_outlined,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: datum(
-                      'Castração',
-                      pet.neutered == null
-                          ? 'Não informada'
-                          : (pet.neutered! ? 'Castrado' : 'Não castrado'),
-                      Icons.medical_services_outlined,
-                    ),
-                  ),
-                ],
-              ),
-            ],
           ),
         ),
-        const VetSectionTitle('Histórico de atendimentos'),
-        if (history.any((item) => item.isDemonstration)) const DemoBadge(),
-        if (history.isEmpty) const Text('Nenhum atendimento registrado.'),
-        for (final item in history)
-          VetCard(
-            flat: true,
-            child: ListTile(
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                item.tipo,
-                style: const TextStyle(
-                  color: VetColors.brownOnRose,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              subtitle: Text(
-                '${fmtData(item.data)} · ${item.veterinario}${item.isDemonstration ? ' · Exemplo' : ''}',
-                style: const TextStyle(
-                  color: VetColors.brownOnRose,
-                  fontSize: 14,
+        footerReserveHeight: 64,
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 310),
+              child: VetCard(
+                flat: true,
+                color: VetColors.roseOverlay25,
+                child: Column(
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: datum('Gênero/Sexo', sex, Icons.transgender),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: datum(
+                            'Peso',
+                            pet.weightKg == null
+                                ? 'Não informado'
+                                : fmtPeso(pet.weightKg!),
+                            Icons.monitor_weight_outlined,
+                          ),
+                        ),
+                      ],
+                    ),
+                    datum(
+                      'Data de nascimento',
+                      pet.birthDate == null
+                          ? 'Não informada'
+                          : fmtData(pet.birthDate!),
+                      Icons.cake_outlined,
+                    ),
+                    datum(
+                      'Raça',
+                      pet.breed?.trim().isNotEmpty == true
+                          ? pet.breed!
+                          : 'Não informada',
+                      Icons.pets,
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-      ],
+          const VetSectionTitle('Histórico de atendimentos'),
+          if (history.any((item) => item.isDemonstration)) const DemoBadge(),
+          if (history.isEmpty) const Text('Nenhum atendimento registrado.'),
+          for (final item in history)
+            VetCard(
+              flat: true,
+              color: VetColors.roseOverlay25,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    fmtData(item.data),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  Text(item.tipo),
+                  if (item.isDemonstration)
+                    Text(
+                      '${item.veterinario} · Exemplo',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -272,58 +265,84 @@ class _DetalhesPetPageState extends State<DetalhesPetPage> {
     }
   }
 
-  Future<bool> _edit() async {
-    final result = await showDialog<Object?>(
+  Future<void> _edit() async {
+    final result = await showDialog<PetModel>(
       context: context,
       builder: (_) => EditarPetPage(pet: pet, modal: true),
     );
-    if (!mounted) return false;
-    if (result is PetModel) {
-      setState(() => pet = result);
-    } else if (result == 'deleted') {
-      return true;
-    }
-    return false;
+    if (mounted && result != null) setState(() => pet = result);
   }
 
   @override
   Widget build(BuildContext context) {
     pet = VetRepository.petById(pet.id) ?? pet;
     final next = proximoAgendamento(VetRepository.realAppointments(pet.id));
+    final hasPhoto =
+        pet.photoBase64 != null || PetImages.hasImage(pet.imagePath);
     final summary = Center(
-      child: SizedBox(
+      child: Container(
         width: 220,
-        child: VetCard(
-          flat: true,
-          color: Color.alphaBlend(
-            VetColors.rose.withValues(alpha: .25),
-            VetColors.pink,
+        padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
+        decoration: BoxDecoration(
+          color: VetColors.pinkOverlay50,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(28),
+            bottom: Radius.circular(110),
           ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 252),
-            child: Column(
+          border: Border.all(color: VetColors.rose, width: 4),
+        ),
+        child: Column(
+          children: [
+            Text(
+              pet.name,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 23, color: VetColors.brown),
+            ),
+            const SizedBox(height: 26),
+            Stack(
+              alignment: Alignment.bottomRight,
               children: [
-                Text(
-                  pet.name,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 20, color: VetColors.brown),
+                SizedBox.square(
+                  dimension: 192,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned.fill(
+                        child: SvgPicture.asset(
+                          'assets/imagens/figma/pet-photo-ring.svg',
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                      if (hasPhoto)
+                        PetAvatar(
+                          image: pet.imagePath,
+                          photoBase64: pet.photoBase64,
+                          species: pet.species,
+                          size: 156,
+                        )
+                      else
+                        SizedBox.square(
+                          dimension: 165,
+                          child: IconButton(
+                            tooltip: 'Alterar foto do pet',
+                            onPressed: _photo,
+                            style: IconButton.styleFrom(
+                              backgroundColor: VetColors.pink,
+                              foregroundColor: VetColors.brown,
+                            ),
+                            icon: SvgPicture.asset(
+                              'assets/imagens/figma/pet-add-photo.svg',
+                              excludeFromSemantics: true,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 40),
-                Stack(
-                  alignment: Alignment.bottomRight,
-                  children: [
-                    PetAvatar(
-                      image: pet.imagePath,
-                      photoBase64: pet.photoBase64,
-                      species: pet.species,
-                      size: 160,
-                    ),
-                    PetPhotoButton(onPressed: _photo),
-                  ],
-                ),
+                if (hasPhoto) PetPhotoButton(onPressed: _photo),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -336,51 +355,32 @@ class _DetalhesPetPageState extends State<DetalhesPetPage> {
             child: Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: ElevatedButton(
                     onPressed: _openDetails,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(53),
-                      visualDensity: VisualDensity.standard,
-                    ),
+                    style: _petSecondaryAction,
                     child: const Text('Detalhes'),
                   ),
                 ),
                 const SizedBox(width: 44),
                 Expanded(
-                  child: _recordButton(
-                    'Vacinação',
-                    Icons.vaccines_outlined,
-                    '/vacinacao',
+                  child: ElevatedButton(
+                    style: _petSecondaryAction,
+                    onPressed: () => Navigator.pushNamed(
+                      context,
+                      '/vacinacao',
+                      arguments: {'petId': pet.id},
+                    ),
+                    child: const Text('Vacinação'),
                   ),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 9),
           child: _appointment(next),
-        ),
-        const SizedBox(height: 112),
-        Center(
-          child: SizedBox(
-            width: 143,
-            child: ElevatedButton(
-              onPressed: () {
-                VetRepository.selectedPetId = pet.id;
-                Navigator.pushNamed(context, '/servicos');
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: VetColors.brown,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.all(16),
-                minimumSize: const Size(143, 54),
-                visualDensity: VisualDensity.standard,
-              ),
-              child: const Text('Nova Consulta'),
-            ),
-          ),
         ),
       ],
     );
@@ -390,11 +390,27 @@ class _DetalhesPetPageState extends State<DetalhesPetPage> {
       contentMaxWidth: 1120,
       headerOverlap: 53,
       headerAlignTop: true,
+      footerReserveHeight: 70,
+      footer: Center(
+        child: ElevatedButton(
+          onPressed: () {
+            VetRepository.selectedPetId = pet.id;
+            Navigator.pushNamed(context, '/servicos');
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: VetColors.brown,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(143, 54),
+            visualDensity: VisualDensity.standard,
+          ),
+          child: const Text('Nova Consulta'),
+        ),
+      ),
       edgeToEdgeContentOnMobile: true,
       children: [
         VetResponsiveLayout(
           mobile: Column(
-            children: [summary, const SizedBox(height: 18), actions],
+            children: [summary, const SizedBox(height: 16), actions],
           ),
           desktop: Row(
             key: const ValueKey('pet-details-desktop-layout'),
@@ -419,28 +435,15 @@ class _DetalhesPetPageState extends State<DetalhesPetPage> {
     );
     if (!mounted) return;
     if (deleted == true) {
-      Navigator.pop(context);
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      } else {
+        Navigator.pushReplacementNamed(context, '/pets');
+      }
     } else {
       setState(() => pet = VetRepository.petById(pet.id) ?? pet);
     }
   }
-
-  Widget _recordButton(String label, IconData icon, String route) =>
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          textStyle: const TextStyle(
-            fontFamily: VH.bodyFontFamily,
-            fontSize: 12,
-          ),
-          minimumSize: const Size.fromHeight(53),
-          visualDensity: VisualDensity.standard,
-        ),
-        onPressed: () =>
-            Navigator.pushNamed(context, route, arguments: {'petId': pet.id}),
-        icon: Icon(icon),
-        label: Text(label),
-      );
 
   Widget _appointment(Agendamento? next) => VetCard(
     flat: true,
@@ -474,3 +477,14 @@ class _DetalhesPetPageState extends State<DetalhesPetPage> {
     ),
   );
 }
+
+final _petSecondaryAction = ElevatedButton.styleFrom(
+  backgroundColor: VetColors.pink,
+  foregroundColor: VetColors.brown,
+  side: const BorderSide(color: Colors.white),
+  minimumSize: const Size.fromHeight(54),
+  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+  elevation: 2,
+  visualDensity: VisualDensity.standard,
+  shape: const StadiumBorder(),
+);

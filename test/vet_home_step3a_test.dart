@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_vethome/data/vet_repository.dart';
 import 'package:flutter_vethome/models/pet_model.dart';
-import 'package:flutter_vethome/pages/saude_page.dart';
 import 'package:flutter_vethome/theme/vet_colors.dart';
 import 'package:flutter_vethome/widgets/pet_avatar.dart';
-import 'package:flutter_vethome/widgets/pet_summary.dart';
 import 'package:flutter_vethome/widgets/pets/pet_card_widget.dart';
 import 'package:flutter_vethome/widgets/vet/vet_header.dart';
 
@@ -54,29 +51,6 @@ void main() {
     expect(tester.getSize(find.byKey(contentKey)).height, 120);
     expect(tester.getSize(find.byType(VetHeader)).height, 204);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Saúde mantém avatar e nome completo no bloco do pet', (
-    tester,
-  ) async {
-    mobile(tester);
-    for (final name in ['Fernando', 'Fernando de Nome Comprido']) {
-      final pet = PetModel(
-        name: name,
-        description: '',
-        imagePath: VetRepository.pets.first.imagePath,
-      );
-      await tester.pumpWidget(MaterialApp(home: SaudePage(pet: pet)));
-      await tester.pumpAndSettle();
-      final header = tester.getRect(find.byType(PetSummary));
-      final avatar = tester.getRect(find.byType(PetAvatar));
-      final label = tester.getRect(find.text(name));
-      expect(header.contains(avatar.topLeft), isTrue);
-      expect(avatar.bottom, lessThanOrEqualTo(header.bottom));
-      expect(label.bottom, lessThanOrEqualTo(header.bottom));
-      expect(label.left, greaterThan(avatar.right));
-      expect(tester.takeException(), isNull);
-    }
   });
 
   testWidgets('Pets mostra cachorro e gato nos assets corretos', (

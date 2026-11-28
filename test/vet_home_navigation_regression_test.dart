@@ -11,15 +11,12 @@ import 'package:flutter_vethome/pages/login_page.dart';
 import 'package:flutter_vethome/pages/pets_page.dart';
 import 'package:flutter_vethome/pages/nova_consulta_page.dart';
 import 'package:flutter_vethome/pages/cadastroPet_page.dart';
-import 'package:flutter_vethome/pages/teste_page.dart';
 import 'package:flutter_vethome/routes/app_routes.dart';
 import 'package:flutter_vethome/screens/outros.dart';
 import 'package:flutter_vethome/screens/pets.dart'
     show ConvenioScreen, ServicosScreen;
 import 'package:flutter_vethome/widgets/vet/vet_bottom_nav.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/demo_auth.dart';
 
 Widget agendaRoute(BuildContext context) {
   final date = ModalRoute.of(context)?.settings.arguments as DateTime?;
@@ -444,44 +441,6 @@ void main() {
     },
   );
 
-  testWidgets('menu de teste abre Pets e Agenda com rotas nomeadas', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: withDemoAuth(const TestePage(), role: UserRole.cliente),
-        routes: {
-          '/pets': (context) =>
-              Scaffold(body: Text(ModalRoute.of(context)!.settings.name!)),
-          '/agenda': (context) =>
-              Scaffold(body: Text(ModalRoute.of(context)!.settings.name!)),
-        },
-      ),
-    );
-
-    await tester.scrollUntilVisible(
-      find.widgetWithText(OutlinedButton, 'Pets'),
-      300,
-    );
-    await tester.ensureVisible(find.text('Pets'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Pets'));
-    await tester.pumpAndSettle();
-    expect(find.text('/pets'), findsOneWidget);
-    Navigator.of(tester.element(find.text('/pets'))).pop();
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(
-      find.widgetWithText(OutlinedButton, 'Agenda'),
-      300,
-    );
-    await tester.ensureVisible(find.text('Agenda'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Agenda'));
-    await tester.pumpAndSettle();
-    expect(find.text('/agenda'), findsOneWidget);
-  });
-
   testWidgets('navegação inferior mantém a rota Web sincronizada', (
     tester,
   ) async {
@@ -538,50 +497,6 @@ void main() {
     await tester.tap(find.text('Sair sem salvar'));
     await tester.pumpAndSettle();
     expect(find.text('Config destino'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('editor modal de pet oferece troca de tela protegida', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) =>
-                    EditarPetPage(pet: VetRepository.pets.first, modal: true),
-              ),
-              child: const Text('Abrir edição'),
-            ),
-          ),
-        ),
-        routes: {
-          '/agenda': (_) => const Scaffold(body: Text('Agenda destino')),
-        },
-      ),
-    );
-    await tester.tap(find.text('Abrir edição'));
-    await tester.pumpAndSettle();
-
-    final routeMenu = find.byKey(const ValueKey('pet-edit-modal-route-menu'));
-    expect(routeMenu, findsOneWidget);
-    await tester.tap(routeMenu);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Agenda').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Sair da edição?'), findsOneWidget);
-    await tester.tap(find.text('Sair sem salvar'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Agenda destino'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

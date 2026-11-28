@@ -7,7 +7,7 @@ import 'package:flutter_vethome/widgets/vet/vet_bottom_nav.dart';
 
 void main() {
   for (final size in [const Size(390, 844), const Size(320, 640)]) {
-    testWidgets('Configurações preserva cinco ações e visual em $size', (
+    testWidgets('Configurações preserva quatro ações e visual em $size', (
       tester,
     ) async {
       tester.view.physicalSize = size;
@@ -33,15 +33,9 @@ void main() {
       expect(title.style?.fontWeight, FontWeight.bold);
       expect(title.style?.color, Colors.white);
       expect(find.byTooltip('Telas de teste'), findsNothing);
-      expect(find.byType(ListTile), findsNWidgets(5));
-      expect(find.byType(Divider), findsNWidgets(4));
-      for (final label in [
-        'Tema do Aplicativo',
-        'Meus Endereços',
-        'Suporte',
-        'Histórico',
-        'Sair',
-      ]) {
+      expect(find.byType(ListTile), findsNWidgets(4));
+      expect(find.byType(Divider), findsNWidgets(3));
+      for (final label in ['Meus Endereços', 'Suporte', 'Histórico', 'Sair']) {
         final text = tester.widget<Text>(find.text(label));
         expect(text.style?.fontFamily, 'Comfortaa');
         expect(text.style?.fontSize, 18);
@@ -95,8 +89,6 @@ void main() {
   testWidgets('Configurações mantém rotas, tema, suporte, histórico e saída', (
     tester,
   ) async {
-    final previousSeed = VH.themeSeed.value;
-    addTearDown(() => VH.themeSeed.value = previousSeed);
     await tester.pumpWidget(
       MaterialApp(
         home: const ConfigScreen(),
@@ -113,16 +105,7 @@ void main() {
       Navigator.of(tester.element(find.text(entry.value))).pop();
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('Tema do Aplicativo'));
-    await tester.pumpAndSettle();
-    final rose = find.byWidgetPredicate(
-      (w) => w is CircleAvatar && w.backgroundColor == VH.secondary,
-    );
-    await tester.tap(rose);
-    await tester.pump();
-    await tester.tap(find.text('Confirmar'));
-    await tester.pumpAndSettle();
-    expect(VH.themeSeed.value, VH.secondary);
+    expect(find.text('Tema do Aplicativo'), findsNothing);
     await tester.tap(find.text('Suporte'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('support-figma-surface')), findsOneWidget);

@@ -29,7 +29,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(
             context,
@@ -142,10 +142,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: VetTheme.light(VH.primary),
-        home: const CadastroPetScreen(),
-      ),
+      MaterialApp(theme: VetTheme.light(), home: const CadastroPetScreen()),
     );
     await tester.pumpAndSettle();
 
@@ -168,7 +165,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: Scaffold(
           body: PetForm(
             title: 'Editar pet',
@@ -194,10 +191,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: VetTheme.light(VH.primary),
-        home: const CadastroPetScreen(),
-      ),
+      MaterialApp(theme: VetTheme.light(), home: const CadastroPetScreen()),
     );
     await tester.pumpAndSettle();
 
@@ -230,10 +224,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: VetTheme.light(VH.primary),
-          home: const CadastroPetScreen(),
-        ),
+        MaterialApp(theme: VetTheme.light(), home: const CadastroPetScreen()),
       );
       await tester.pumpAndSettle();
 
@@ -299,10 +290,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: VetTheme.light(VH.primary),
-          home: const CadastroPetScreen(),
-        ),
+        MaterialApp(theme: VetTheme.light(), home: const CadastroPetScreen()),
       );
       await tester.pumpAndSettle();
 
@@ -334,10 +322,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: VetTheme.light(VH.primary),
-        home: const CadastroPetScreen(),
-      ),
+      MaterialApp(theme: VetTheme.light(), home: const CadastroPetScreen()),
     );
     await tester.pumpAndSettle();
 
@@ -394,7 +379,7 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
-        theme: VetTheme.light(VH.primary),
+        theme: VetTheme.light(),
         home: Scaffold(
           body: Align(
             alignment: Alignment.topCenter,
@@ -451,7 +436,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     Widget responsiveForm() => MaterialApp(
-      theme: VetTheme.light(VH.primary),
+      theme: VetTheme.light(),
       home: Scaffold(
         body: Center(
           child: SizedBox(
@@ -540,10 +525,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: VetTheme.light(VH.primary),
-        home: const CadastroPetScreen(),
-      ),
+      MaterialApp(theme: VetTheme.light(), home: const CadastroPetScreen()),
     );
     await tester.pumpAndSettle();
 

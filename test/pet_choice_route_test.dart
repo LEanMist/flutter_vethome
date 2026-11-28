@@ -90,7 +90,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('painel compacto de escolha permite abrir outra tela', (
+  testWidgets('painel compacto restringe a navegação à escolha do pet', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -115,15 +115,7 @@ void main() {
     );
     await tester.tap(find.text('Agendar'));
     await tester.pumpAndSettle();
-    final routeMenu = find.byKey(const ValueKey('pet-choice-route-menu'));
-    expect(routeMenu, findsOneWidget);
-
-    await tester.tap(routeMenu);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Configurações').last);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Config destino'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(find.byTooltip('Trocar de tela'), findsNothing);
+    expect(find.byType(PopupMenuButton<int>), findsNothing);
   });
 }

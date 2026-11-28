@@ -83,6 +83,7 @@ class _PetFormState extends State<PetForm> {
   late String? photo = widget.pet?.photoBase64;
   bool busy = false;
   bool validationFailed = false;
+  double? _previousModalHeight;
   String _previousSpecies = '';
 
   @override
@@ -179,9 +180,7 @@ class _PetFormState extends State<PetForm> {
 
   bool get _isFigmaEditModal {
     if (widget.pet == null || !widget.modal) return false;
-    final size = MediaQuery.sizeOf(context);
-    return size.width >= 310 &&
-        size.height >= 470 &&
+    return MediaQuery.sizeOf(context).width >= 334 &&
         MediaQuery.textScalerOf(context).scale(14) <= 15.4;
   }
 
@@ -399,12 +398,23 @@ class _PetFormState extends State<PetForm> {
           constraints.maxWidth >= 322 &&
           constraints.maxWidth < 600 &&
           MediaQuery.textScalerOf(context).scale(14) <= 15.4;
-      final figmaEditModal =
-          editing &&
-          widget.modal &&
-          constraints.maxWidth >= 310 &&
-          constraints.maxHeight >= 470 &&
-          MediaQuery.textScalerOf(context).scale(14) <= 15.4;
+      final figmaEditModal = _isFigmaEditModal;
+      if (editing && widget.modal) {
+        final previousHeight = _previousModalHeight;
+        _previousModalHeight = constraints.maxHeight;
+        if (previousHeight != null && constraints.maxHeight < previousHeight) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            final focused = FocusScope.of(context).focusedChild?.context;
+            if (focused != null && focused.mounted) {
+              Scrollable.ensureVisible(
+                focused,
+                alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+              );
+            }
+          });
+        }
+      }
       final textScale = MediaQuery.textScalerOf(context).scale(18) / 18;
       final pinRegistrationActions =
           petRegistration &&
@@ -685,7 +695,14 @@ class _PetFormState extends State<PetForm> {
                   constraints.maxHeight < 560 ||
                   validationFailed ||
                   MediaQuery.viewInsetsOf(context).bottom > 0
-            ? SingleChildScrollView(child: content)
+            ? SingleChildScrollView(
+                key: widget.modal
+                    ? const ValueKey('edit-pet-form-scroll')
+                    : null,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.manual,
+                child: content,
+              )
             : Align(alignment: Alignment.topCenter, child: content),
       );
     },

@@ -16,9 +16,7 @@ Future<void> pumpAt(WidgetTester tester, Widget child, Size size) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(
-    MaterialApp(theme: VetTheme.light(VH.primary), home: child),
-  );
+  await tester.pumpWidget(MaterialApp(theme: VetTheme.light(), home: child));
   await tester.pump();
 }
 

@@ -14,6 +14,7 @@ class VetHeader extends StatelessWidget {
     this.bottom,
     this.titleSize = 30,
     this.alignTop = false,
+    this.onBack,
   });
 
   final String title;
@@ -21,6 +22,7 @@ class VetHeader extends StatelessWidget {
   final Widget? bottom;
   final double titleSize;
   final bool alignTop;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +57,7 @@ class VetHeader extends StatelessWidget {
                           message: 'Voltar',
                           child: InkWell(
                             customBorder: const CircleBorder(),
-                            onTap: () => Navigator.maybePop(context),
+                            onTap: onBack ?? () => Navigator.maybePop(context),
                             child: Icon(
                               Icons.arrow_back,
                               color: VetColors.brown,

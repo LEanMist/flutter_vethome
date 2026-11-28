@@ -11,7 +11,6 @@ import 'package:flutter_vethome/data/vet_repository.dart';
 import 'package:flutter_vethome/models/pet_model.dart';
 import 'package:flutter_vethome/pages/editar_pet_page.dart';
 import 'package:flutter_vethome/pages/detalhes_pet_page.dart';
-import 'package:flutter_vethome/pages/saude_page.dart';
 import 'package:flutter_vethome/pages/vacinacao_page.dart';
 import 'package:flutter_vethome/pages/nova_consulta_page.dart';
 import 'package:flutter_vethome/pages/perfil_page.dart';
@@ -309,7 +308,6 @@ void main() {
       VetRepository.selectedPetId = pet.id;
       for (final screen in [
         DetalhesPetPage(pet: pet),
-        SaudePage(pet: pet),
         VacinacaoPage(pet: pet),
         const ServicosScreen(),
         const ConvenioScreen(),
@@ -323,6 +321,9 @@ void main() {
             findsOneWidget,
           );
           expect(find.byType(PetAvatar), findsNothing);
+        } else if (screen is VacinacaoPage) {
+          expect(find.byType(PetAvatar), findsNothing);
+          expect(find.text('Vacinação'), findsOneWidget);
         } else {
           expect(
             tester.widget<PetAvatar>(find.byType(PetAvatar).first).photoBase64,
@@ -331,7 +332,8 @@ void main() {
         }
         if (screen is ServicosScreen ||
             screen is ConvenioScreen ||
-            screen is DetalhesPetPage) {
+            screen is DetalhesPetPage ||
+            screen is VacinacaoPage) {
           // SERVICES_PAGE e CONVENIO_PAGE usam a aba compacta do pet.
           expect(find.byType(PetSummary), findsNothing);
         } else if (screen is NovaConsultaPage) {

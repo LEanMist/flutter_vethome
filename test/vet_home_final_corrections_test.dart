@@ -5,7 +5,6 @@ import 'package:flutter_vethome/data/vet_repository.dart';
 import 'package:flutter_vethome/models/vet_models.dart';
 import 'package:flutter_vethome/pages/login_page.dart';
 import 'package:flutter_vethome/pages/pets_page.dart';
-import 'package:flutter_vethome/pages/saude_page.dart';
 import 'package:flutter_vethome/pages/nova_consulta_page.dart';
 import 'package:flutter_vethome/screens/auth.dart';
 import 'package:flutter_vethome/screens/outros.dart';
@@ -334,19 +333,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Saúde identifica o conteúdo clínico demonstrativo', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(home: SaudePage(pet: VetRepository.pets.first)),
-    );
-    expect(find.text('Dados demonstrativos'), findsOneWidget);
-    expect(find.text(VetRepository.pets.first.name), findsWidgets);
-    final scope = VetRepository.pets.first.weightKg == null
-        ? 'Vacinação, peso, vermifugação e histórico.'
-        : 'Vacinação, vermifugação e histórico.';
-    expect(find.text(scope), findsOneWidget);
-  });
   testWidgets(
     'pets novos e demonstrativos compartilham silhuetas sem círculo na lista',
     (tester) async {

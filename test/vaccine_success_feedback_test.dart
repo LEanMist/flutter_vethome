@@ -66,7 +66,7 @@ void main() {
       );
     }
 
-    await tester.tap(find.text('Adicionar vacina'));
+    await tester.tap(find.text('Adicionar'));
     await tester.pumpAndSettle();
     await tester.enterText(vaccineInput('Nome da vacina'), 'Dose real');
     await tester.enterText(vaccineInput('Data aplicada'), '01012020');

@@ -46,7 +46,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          theme: VetTheme.light(VH.primary),
+          theme: VetTheme.light(),
           initialRoute: '/',
           routes: AppRoutes.routes,
         ),

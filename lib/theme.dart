@@ -5,8 +5,6 @@ import 'theme/vet_colors.dart';
 class VH {
   VH._();
 
-  static final ValueNotifier<Color> themeSeed = ValueNotifier(VetColors.brown);
-
   static const String headingFontFamily = 'Comfortaa';
   static const String bodyFontFamily = 'MontserratAlternates';
 
@@ -120,7 +118,8 @@ class VH {
 class VetTheme {
   VetTheme._();
 
-  static ThemeData light(Color primaryColor) {
+  static ThemeData light() {
+    const primaryColor = VH.primary;
     final accessiblePrimary = VetColors.textColorOn(
       primaryColor,
       VH.background,

@@ -100,12 +100,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Detalhes'));
     await tester.pumpAndSettle();
-    final editButton = find.widgetWithText(ElevatedButton, 'Editar');
-    await tester.ensureVisible(editButton);
-    await tester.tap(editButton);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Excluir'));
-    await tester.tap(find.text('Excluir'));
+    final deleteButton = find.widgetWithText(ElevatedButton, 'Excluir Pet');
+    await tester.ensureVisible(deleteButton);
+    await tester.tap(deleteButton);
     await tester.pumpAndSettle();
     expect(
       find.descendant(
@@ -125,19 +122,13 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    expect(find.byType(EditarPetPage), findsOneWidget);
     final pendingWrite = storage.pendingWrite!;
     expect(VetRepository.petById(pet.id), isNull);
     expect(VetRepository.petById(otherId), isNotNull);
-    expect(
-      tester
-          .widget<TextButton>(find.widgetWithText(TextButton, 'Excluir'))
-          .onPressed,
-      isNull,
-    );
-    await Navigator.of(tester.element(find.byType(EditarPetPage))).maybePop();
+    expect(tester.widget<ElevatedButton>(deleteButton).onPressed, isNull);
+    await Navigator.of(tester.element(deleteButton)).maybePop();
     await tester.pumpAndSettle();
-    expect(find.byType(EditarPetPage), findsOneWidget);
+    expect(deleteButton, findsOneWidget);
 
     pendingWrite.completeError(StateError('falha simulada de gravação'));
     await tester.runAsync(() async {

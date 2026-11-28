@@ -25,7 +25,6 @@ class AddressForm extends StatefulWidget {
     this.figmaEditLayout = false,
     this.saveErrorMessage,
     this.pinSaveAction = false,
-    this.routeButton,
   });
   final String title;
   final FutureOr<void> Function(SavedAddress) onSaved;
@@ -37,7 +36,6 @@ class AddressForm extends StatefulWidget {
   final bool figmaEditLayout;
   final String Function(Object error)? saveErrorMessage;
   final bool pinSaveAction;
-  final Widget? routeButton;
   @override
   State<AddressForm> createState() => _AddressFormState();
 }
@@ -406,11 +404,7 @@ class _AddressFormState extends State<AddressForm> {
         : null;
 
     if (figmaEditing) {
-      return _figmaEditorContent(
-        saveButton,
-        deleteButton!,
-        routeButton: widget.routeButton,
-      );
+      return _figmaEditorContent(saveButton, deleteButton!);
     }
 
     return Align(
@@ -730,11 +724,7 @@ class _AddressFormState extends State<AddressForm> {
     );
   }
 
-  Widget _figmaEditorContent(
-    ElevatedButton saveButton,
-    Widget deleteButton, {
-    Widget? routeButton,
-  }) {
+  Widget _figmaEditorContent(ElevatedButton saveButton, Widget deleteButton) {
     Widget field(
       String label,
       IconData icon,
@@ -820,7 +810,6 @@ class _AddressFormState extends State<AddressForm> {
                   onPressed: _saving ? null : _delete,
                   child: deleteButton,
                 ),
-                ?routeButton,
                 FigmaActionTarget(
                   key: const ValueKey('address-save-target'),
                   width: 90,

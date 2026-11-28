@@ -72,10 +72,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: VetTheme.light(VH.secondary),
-        home: const ChatScreen(),
-      ),
+      MaterialApp(theme: VetTheme.light(), home: const ChatScreen()),
     );
     final initialCount = VetRepository.chatMessages.length;
     const typed = 'Mensagem somente local de teste';

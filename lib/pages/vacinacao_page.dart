@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../core/utils/form_fields.dart';
 import '../core/utils/formatters.dart';
 import '../data/vet_repository.dart';
@@ -8,7 +9,6 @@ import '../theme/vet_colors.dart';
 import '../theme/vet_tones.dart';
 import '../widgets.dart';
 import '../widgets/demo_badge.dart';
-import '../widgets/pet_summary.dart';
 import '../widgets/status_chip.dart';
 import '../widgets/vet/vet_card.dart';
 import '../widgets/vet/vet_page_scaffold.dart';
@@ -159,58 +159,37 @@ class _VacinacaoPageState extends State<VacinacaoPage> {
     final vaccines = _vaccinesByUrgency(VetRepository.vacinas(pet.id));
     final demo = VetRepository.usesDemoVaccines(pet.id);
     return VetPageScaffold(
-      title: 'Carteira de vacinação',
-      titleSize: 23,
+      title: 'Vacinação',
       pet: pet,
       contentMaxWidth: 1120,
       footerReserveHeight: 72,
       footer: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 54, maxWidth: 180),
-          child: TextButton.icon(
+          child: TextButton(
             onPressed: _saving ? null : () => _edit(),
             style: TextButton.styleFrom(
-              foregroundColor: Colors.white,
-              backgroundColor: VetColors.brown,
+              foregroundColor: VetColors.brown,
+              backgroundColor: VetColors.pink,
+              elevation: 2,
+              shadowColor: VetColors.shadowDark,
+              side: const BorderSide(color: Colors.white),
               minimumSize: const Size(143, 54),
               visualDensity: VisualDensity.standard,
             ),
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Adicionar vacina'),
+            child: const Text('Adicionar'),
           ),
         ),
       ),
       children: [
-        PetSummary(pet: pet, size: PetSummarySize.medium),
-        VetCard(
-          flat: true,
-          color: VetColors.rose.withValues(alpha: .14),
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                label: demo
-                    ? 'Resumo demonstrativo: ${contagemVacinas(vaccines)}'
-                    : null,
-                excludeSemantics: demo,
-                child: Text(
-                  contagemVacinas(vaccines),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (demo) ...[const SizedBox(height: 6), const DemoBadge()],
-              const SizedBox(height: 6),
-              const Text(
-                'Situação baseada nas datas informadas.',
-                style: TextStyle(fontSize: 11),
-              ),
-            ],
+        if (vaccines.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              'Nenhuma vacina cadastrada',
+              textAlign: TextAlign.center,
+            ),
           ),
-        ),
         LayoutBuilder(
           builder: (context, constraints) {
             final desktop = constraints.maxWidth >= 900;
@@ -435,9 +414,9 @@ class _VacinaCard extends StatelessWidget {
         VetTones.warningForeground,
       ),
       VacinaStatus.atrasada => (
-        VetTones.warning,
+        const Color(0xFF9E160F),
         'Atrasada',
-        VetTones.warningForeground,
+        Colors.white,
       ),
       VacinaStatus.semPrevisao => (
         VetColors.brown,
@@ -447,17 +426,16 @@ class _VacinaCard extends StatelessWidget {
     };
     final card = VetCard(
       flat: true,
-      color: VetColors.rose.withValues(alpha: .17),
+      color: VetColors.roseOverlay25,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: Icon(
-              Icons.vaccines_outlined,
-              size: 30,
-              color: VetColors.brown,
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: SvgPicture.asset(
+              'assets/imagens/figma/vaccination-syringe.svg',
+              excludeFromSemantics: true,
             ),
           ),
           const SizedBox(width: 10),
@@ -471,7 +449,7 @@ class _VacinaCard extends StatelessWidget {
                       child: Text(
                         vaccine.nome,
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

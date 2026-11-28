@@ -75,7 +75,7 @@ void main() {
     await tester.runAsync(() => VetRepository.initialize(storage: blocked));
     final pet = VetRepository.pets.first;
     await tester.pumpWidget(MaterialApp(home: VacinacaoPage(pet: pet)));
-    await tester.tap(find.text('Adicionar vacina'));
+    await tester.tap(find.text('Adicionar'));
     await tester.pumpAndSettle();
 
     await tester.enterText(vaccineInput('Nome da vacina'), 'Dose impedida');
@@ -84,7 +84,7 @@ void main() {
     await tester.tap(find.text('Salvar vacina'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Adicionar vacina'), findsWidgets);
+    expect(find.text('Adicionar'), findsWidgets);
     expect(
       find.byKey(const ValueKey('vaccine-storage-blocked-message')),
       findsOneWidget,
@@ -176,7 +176,7 @@ void main() {
     const vaccine = 'Dose de teste';
     final pet = VetRepository.pets.first;
     await tester.pumpWidget(MaterialApp(home: VacinacaoPage(pet: pet)));
-    await tester.tap(find.text('Adicionar vacina'));
+    await tester.tap(find.text('Adicionar'));
     await tester.pumpAndSettle();
     Finder input(String label) => find.descendant(
       of: find.byWidgetPredicate((w) => w is VHField && w.label == label),
@@ -194,7 +194,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Salvando…'), findsNothing);
     expect(find.text(vaccine), findsOneWidget);
-    final add = find.widgetWithText(TextButton, 'Adicionar vacina');
+    final add = find.widgetWithText(TextButton, 'Adicionar');
     expect(tester.widget<TextButton>(add).onPressed, isNull);
 
     const message =

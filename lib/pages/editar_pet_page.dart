@@ -14,55 +14,6 @@ class EditarPetPage extends StatelessWidget {
   final PetModel pet;
   final bool modal;
 
-  Future<void> _navigateFromModal(BuildContext context, int index) async {
-    final canLeave = await vetConfirmLeavingForm(
-      context,
-      title: 'Sair da edição?',
-      message:
-          'Se você ainda não salvou, as alterações do pet serão descartadas '
-          'ao trocar de tela.',
-    );
-    if (!canLeave || !context.mounted) return;
-    vetNavigate(context, index, selected: 0, isTabRoot: false);
-  }
-
-  Future<void> _delete(BuildContext context) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Excluir pet?'),
-        content: Text(
-          'Deseja excluir ${pet.name}? As consultas e vacinas salvas para '
-          'este pet também serão excluídas deste dispositivo.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
-    );
-    if (!context.mounted || yes != true) return;
-    VetRepository.removePet(pet);
-    final saved = await VetRepository.flush();
-    if (!context.mounted) return;
-    if (!saved) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Pet removido nesta sessão. Não foi possível salvar localmente.',
-          ),
-        ),
-      );
-    }
-    Navigator.pop(context, 'deleted');
-  }
-
   @override
   Widget build(BuildContext context) {
     final current = VetRepository.petById(pet.id) ?? pet;
@@ -71,7 +22,14 @@ class EditarPetPage extends StatelessWidget {
       pet: current,
       modal: modal,
       onCancel: modal ? () => Navigator.pop(context) : null,
-      onDelete: () => _delete(context),
+      onDelete: modal
+          ? null
+          : () async {
+              if (await confirmAndDeletePet(context, current) &&
+                  context.mounted) {
+                Navigator.pop(context, 'deleted');
+              }
+            },
       onSaved: (v) async {
         final age = ageInYears(v.birth, DateTime.now());
         final updated = current.copyWith(
@@ -110,42 +68,24 @@ class EditarPetPage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         insetPadding: const EdgeInsets.all(12),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              key: const ValueKey('edit-pet-modal-surface'),
-              width: 310,
-              height: 480,
-              clipBehavior: Clip.antiAlias,
-              decoration: inset_shadow.BoxDecoration(
-                color: const Color(0xFFFBDCDD),
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: const [
-                  inset_shadow.BoxShadow(
-                    inset: true,
-                    color: VetColors.shadowDark,
-                    offset: Offset(2, 2),
-                    blurRadius: 5,
-                  ),
-                ],
+        child: Container(
+          key: const ValueKey('edit-pet-modal-surface'),
+          width: 310,
+          constraints: const BoxConstraints(maxHeight: 480),
+          clipBehavior: Clip.antiAlias,
+          decoration: inset_shadow.BoxDecoration(
+            color: const Color(0xFFFBDCDD),
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: const [
+              inset_shadow.BoxShadow(
+                inset: true,
+                color: VetColors.shadowDark,
+                offset: Offset(2, 2),
+                blurRadius: 5,
               ),
-              child: form,
-            ),
-            Positioned(
-              top: 0,
-              right: 0,
-              child: Material(
-                color: const Color(0xFFFBDCDD),
-                shape: const CircleBorder(),
-                elevation: 2,
-                child: VetRouteMenuButton(
-                  key: const ValueKey('pet-edit-modal-route-menu'),
-                  onSelected: (index) => _navigateFromModal(context, index),
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
+          child: form,
         ),
       );
     }
@@ -178,4 +118,66 @@ class EditarPetPage extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<bool> confirmAndDeletePet(BuildContext context, PetModel pet) async {
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Excluir pet?'),
+      content: Text(
+        'Deseja excluir ${pet.name}? As consultas e vacinas salvas para '
+        'este pet também serão excluídas deste dispositivo.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancelar'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Excluir'),
+        ),
+      ],
+    ),
+  );
+  if (!context.mounted || yes != true) return false;
+  final bool saved;
+  try {
+    VetRepository.removePet(pet);
+    saved = await VetRepository.flush();
+  } on PersistenceBlockedException {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'O armazenamento local está protegido. Nenhuma alteração foi feita.',
+          ),
+        ),
+      );
+    }
+    return false;
+  } on PersistenceClearingException {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Os dados locais estão sendo limpos. Nenhuma alteração foi feita.',
+          ),
+        ),
+      );
+    }
+    return false;
+  }
+  if (!context.mounted) return true;
+  if (!saved) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Pet removido nesta sessão. Não foi possível salvar localmente.',
+        ),
+      ),
+    );
+  }
+  return true;
 }

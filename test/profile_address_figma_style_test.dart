@@ -162,21 +162,11 @@ void main() {
 
       expect(find.text('Endereços'), findsOneWidget);
       expect(find.text('Meus Endereços'), findsNothing);
-      final bottomNavigation = find.byType(VetBottomNav);
-      expect(bottomNavigation, findsOneWidget);
-      final settingsDestination = find.descendant(
-        of: bottomNavigation,
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Semantics &&
-              widget.properties.label == 'Configurações' &&
-              widget.properties.selected == true,
-        ),
-      );
-      expect(settingsDestination, findsOneWidget);
-      expect(find.text('Nome:'), findsNothing);
+      expect(find.byType(VetBottomNav), findsNothing);
+      expect(find.byTooltip('Voltar').hitTestable(), findsOneWidget);
+      expect(find.text('Nome:'), findsOneWidget);
       expect(find.text('Endereço:'), findsOneWidget);
-      expect(find.text('Casa da Irmã'), findsNothing);
+      expect(find.text('Casa da Irmã'), findsOneWidget);
       expect(
         find.text('Rua das Flores\nCasa - 123\nSão Paulo'),
         findsOneWidget,
@@ -207,8 +197,6 @@ void main() {
               widget is SizedBox && widget.width == 161 && widget.height == 67,
         );
         expect(tester.getTopLeft(newAddressButton).dy, 710);
-        expect(tester.getTopLeft(bottomNavigation).dy, 794);
-        expect(tester.getSize(bottomNavigation), const Size(390, 50));
       }
 
       expect(find.text('Deletar'), findsOneWidget);
@@ -245,7 +233,7 @@ void main() {
     });
   }
 
-  testWidgets('Configurações da barra abre a tela correspondente', (
+  testWidgets('Voltar de Endereços abertos diretamente leva a Configurações', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -268,7 +256,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.bySemanticsLabel('Configurações'));
+    await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
     expect(find.text('Configuração aberta'), findsOneWidget);
