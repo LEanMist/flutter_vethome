@@ -1,5 +1,60 @@
 # VetHome — contexto para continuar o projeto
 
+## Revisão definitiva da interface (28/11/2026)
+
+- Base da revisão: `liminha` em `da29ee2`. Foram examinadas as 13 páginas
+  de `GPT_OBSERVE_ISSO.pdf` e os frames Cliente e Gabriela em **Telas para IA**.
+- Login e Splash são únicos. Os aliases `/gabriela/login` e `/gabriela/splash`
+  passam pelo controle de sessão. O seletor de telas, os atalhos nos diálogos
+  e a interface Saúde foram removidos. O app usa a paleta clara original e
+  ignora a antiga preferência local de cor.
+- Pet usa a área de foto do design e mantém o próximo agendamento para o ID
+  selecionado. Detalhes reúne os dados do pet, o histórico e a edição ou
+  exclusão com confirmação. O editor conserva os campos montados quando o
+  teclado reduz a altura e permite rolar o formulário.
+- Vacinação exibe a lista e a ação Adicionar. As situações são calculadas
+  pelas datas cadastradas. A Agenda centraliza o painel compacto e acomoda
+  títulos longos. Endereços tem retorno, nome do endereço e rodapé próprio.
+- O modal veterinário lista os serviços na ordem recebida. O exemplo
+  histórico com quatro serviços registra apenas Hemograma por nome. O
+  modal indica que os três restantes estão sem identificação.
+- Foram retiradas as suítes exclusivas do seletor, da tela Saúde e da
+  personalização de cores (`teste_page_test.dart`,
+  `saude_accessibility_test.dart` e `theme_preferences_test.dart`). Os casos
+  mistos foram adaptados para preservar cobertura de login, vacinação,
+  endereços, agenda e ajustes. O caso antes em `vet_home_step4a_test.dart`
+  passou para `pet_edit_navigation_regression_test.dart`, com armazenamento
+  isolado. O teste espera a gravação, verifica o fechamento do modal e
+  confirma o retorno de Detalhes a Pet pelo botão Voltar.
+- O armazenamento continua em `vethome.state.v1`. A demonstração exige
+  ativação explícita. As pendências de sessão real, titularidade, agenda,
+  histórico e chat estão nos [contratos](docs/integration_contracts_pending.md).
+
+### Validação desta revisão
+
+- Flutter 3.50.1 e Dart 3.14.0. `flutter pub get --enforce-lockfile`
+  resolveu as dependências no projeto original. O `pubspec.lock` permaneceu
+  idêntico ao da base. A cópia isolada resolveu o cache offline, com aviso
+  de links simbólicos ao configurar plugins de Windows.
+- `flutter analyze --no-pub --fatal-warnings --no-fatal-infos` passou com
+  zero erros, zero avisos e 209 diagnósticos informativos.
+- `flutter test --no-pub --reporter expanded --concurrency=8` passou com
+  751 aprovados, cinco ignorados e zero reprovados. A regressão cobre os oito
+  tamanhos solicitados com texto a 150%, teclado simulado de 220, 245 ou
+  320 px e os serviços da consulta em ordem, inclusive nomes extensos.
+- Build Web com recursos locais aprovado no modo normal e com
+  `VETHOME_DEMO_MODE=true`. No Chrome, as contas demonstrativas chegaram a
+  Pets e à área Gabriela, sem exceções JavaScript ou falhas no carregamento
+  de recursos. Capturas em 390 × 844 e Agenda em 800 × 900 foram comparadas
+  com as referências. Entre as diferenças intencionais estão a ação
+  Voltar e a identificação de dados demonstrativos.
+- O build Android parou no download do Gradle com `Permission denied: connect`.
+  O Windows parou na criação de links simbólicos, e o `flutter doctor`
+  não detectou o Visual Studio no executor. O ADB não listou um aparelho,
+  portanto a edição com teclado Android real permanece pendente.
+- `git diff --check` passou. O workflow `Qualidade Flutter` e a geração
+  do APK demonstrativo permanecem configurados.
+
 ## Integração Kelvin em 23/11/2026
 
 Base Liminha `d3ccbc2`, Kelvin `4870f27`, ancestral comum `e98c2e1`. A comparação identificou 54 commits exclusivos de Liminha e 36 de Kelvin.

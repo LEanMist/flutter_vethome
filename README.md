@@ -6,10 +6,10 @@ Aplicativo Flutter para organizar o atendimento veterinário em domicílio e os 
 
 - Cadastro e perfil do cliente, com endereços salvos.
 - Cadastro, edição, detalhes e fotos de pets.
-- Saúde, carteira de vacinação e agendamentos.
+- Carteira de vacinação e agendamentos. Pet mostra o próximo agendamento do animal selecionado. Detalhes reúne os dados cadastrais e o histórico.
 - Agenda com seleção de data, histórico e resumo dos próximos atendimentos.
 - Persistência local em um snapshot versionado (`vethome.state.v1`). Pets, cliente, endereços, consultas e vacinas são restaurados ao reabrir o app. Fotos são guardadas como miniaturas locais.
-- A preferência de tema fica salva no dispositivo ou navegador.
+- Identidade VetHome em tema claro para os dois perfis.
 - A aba de conversa é uma demonstração local. As mensagens não são enviadas à veterinária.
 - A área veterinária da Gabriela oferece perfil, mensagens, agenda e configurações; ela é independente da área do cliente.
 - Fontes Comfortaa e Montserrat Alternates incluídas no app, para manter a tipografia sem baixar arquivos de fonte em tempo de execução.
@@ -21,7 +21,9 @@ O projeto ainda não usa autenticação real nem sincroniza dados com um servido
 
 A Splash principal leva ao Login único. A sessão encaminha Cliente para Pets
 e Veterinária para Gabriela. As rotas protegidas conferem o papel da sessão.
-O cadastro local leva de volta ao Login após salvar o perfil.
+O cadastro local leva de volta ao Login após salvar o perfil. As entradas
+veterinárias antigas passam pelo fluxo único. O seletor de telas de teste e a
+tela Saúde foram retirados. Endereços tem botão de retorno e rodapé próprio.
 
 A demonstração é ativada com `--dart-define=VETHOME_DEMO_MODE=true`. Ela usa
 permissões simuladas e dados fictícios. Sem essa opção, o login permanece
@@ -44,12 +46,13 @@ flutter pub get --enforce-lockfile
 flutter run -d chrome --dart-define=VETHOME_DEMO_MODE=true
 ```
 
-Para iniciar em outro dispositivo, consulte os destinos disponíveis com `flutter devices` e troque `chrome` pelo destino desejado.
+No Android conectado, execute `flutter run --dart-define=VETHOME_DEMO_MODE=true`.
+Para escolher um dispositivo específico, consulte `flutter devices` e use `-d` com seu ID.
 
 ## Verificar alterações
 
 ```powershell
-flutter analyze --no-pub
+flutter analyze --no-pub --fatal-warnings --no-fatal-infos
 flutter test --no-pub
 flutter test --no-pub --platform chrome
 flutter build web --no-pub --no-web-resources-cdn
