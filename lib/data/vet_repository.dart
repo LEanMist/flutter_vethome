@@ -149,12 +149,8 @@ class VetRepository {
   /// Esta demonstração mantém um único perfil local por instalação.
   static bool hasDifferentLocalClientEmail(String? email) =>
       Session.hasDifferentLocalClientEmail(email);
-  static bool hasDifferentLocalClientEmail(String? email) =>
-      Session.hasDifferentLocalClientEmail(email);
 
   /// Detecta uma tentativa de trocar o perfil sem fornecer o e-mail salvo.
-  static bool hasLocalClientIdentityConflict({String? email, String? name}) =>
-      Session.hasLocalClientIdentityConflict(email: email, name: name);
   static bool hasLocalClientIdentityConflict({String? email, String? name}) =>
       Session.hasLocalClientIdentityConflict(email: email, name: name);
 
@@ -202,9 +198,6 @@ class VetRepository {
       clientAddress = address.summary;
     }
     final birth = values['client.Data de Nascimento'];
-    if (birth != null) {
-      clientBirthDate = parseFlexibleDate(birth) ?? clientBirthDate;
-    }
     if (birth != null) {
       clientBirthDate = parseFlexibleDate(birth) ?? clientBirthDate;
     }
@@ -265,7 +258,6 @@ class VetRepository {
   }
 
   static List<Agendamento> realAppointments(String petId) =>
-      AgendamentoRepository.reais(petId);
       AgendamentoRepository.reais(petId);
 
   static void _checkPhoto(
@@ -376,8 +368,6 @@ class VetRepository {
     pets.removeWhere((item) => item.id == pet.id);
     AgendamentoRepository.removeDoPet(pet.id);
     VacinaRepository.removeDoPet(pet.id);
-    AgendamentoRepository.removeDoPet(pet.id);
-    VacinaRepository.removeDoPet(pet.id);
     selectedPetId = selectedId == pet.id ? pets.firstOrNull?.id : selectedId;
     try {
       _save();
@@ -389,7 +379,6 @@ class VetRepository {
 
   static void addAgendamento(String petId, Agendamento agendamento) {
     _ensurePersistenceWritable();
-    AgendamentoRepository.adicionar(petId, agendamento);
     AgendamentoRepository.adicionar(petId, agendamento);
     _save();
   }
@@ -407,18 +396,11 @@ class VetRepository {
     start: start,
     end: end,
   );
-  }) => AgendamentoRepository.temConflito(
-    petId: petId,
-    veterinarian: veterinarian,
-    start: start,
-    end: end,
-  );
 
   /// Remove somente a mesma consulta salva; eventos de demonstração ficam fora
   /// da lista do repositório.
   static bool removeAgendamento(String petId, Agendamento agendamento) {
     _ensurePersistenceWritable();
-    if (!AgendamentoRepository.remover(petId, agendamento)) return false;
     if (!AgendamentoRepository.remover(petId, agendamento)) return false;
     _save();
     return true;
@@ -429,19 +411,12 @@ class VetRepository {
 
   static List<Agendamento> agendamentos(String petId) =>
       AgendamentoRepository.listar(petId);
-  static List<Consulta> consultas(String petId) =>
-      AgendamentoRepository.consultas(petId);
-
-  static List<Agendamento> agendamentos(String petId) =>
-      AgendamentoRepository.listar(petId);
 
   static List<Vacina> realVaccines(String petId) =>
-      VacinaRepository.reais(petId);
       VacinaRepository.reais(petId);
 
   static void saveVaccine(String petId, Vacina vaccine) {
     _ensurePersistenceWritable();
-    VacinaRepository.salvar(petId, vaccine);
     VacinaRepository.salvar(petId, vaccine);
     _save();
   }
@@ -449,13 +424,66 @@ class VetRepository {
   static void removeVaccine(String petId, String vaccineId) {
     _ensurePersistenceWritable();
     VacinaRepository.remover(petId, vaccineId);
-    VacinaRepository.remover(petId, vaccineId);
     _save();
   }
 
   static bool usesDemoVaccines(String petId) =>
       VacinaRepository.usaDemonstracao(petId);
-      VacinaRepository.usaDemonstracao(petId);
 
-  static List<Vacina> vacinas(String petId) => VacinaRepository.listar(petId);
+  static List<Vacina> _demoVaccines(PetSpecies? species) =>
+      [
+            Vacina(
+              nome: 'V10',
+              aplicada: _hoje.subtract(const Duration(days: 200)),
+              proxima: _hoje.add(const Duration(days: 165)),
+            ),
+            Vacina(
+              nome: 'Antirrábica',
+              aplicada: _hoje.subtract(const Duration(days: 120)),
+              proxima: _hoje.add(const Duration(days: 245)),
+            ),
+            Vacina(
+              nome: 'Giardia',
+              aplicada: _hoje.subtract(const Duration(days: 150)),
+              proxima: _hoje.add(const Duration(days: 20)),
+            ),
+            Vacina(
+              nome: 'V4',
+              aplicada: _hoje.subtract(const Duration(days: 150)),
+              proxima: _hoje.add(const Duration(days: 20)),
+            ),
+          ]
+          .where(
+            (sample) =>
+                ServiceCatalog.vaccinesFor(species).contains(sample.nome),
+          )
+          .toList();
+
+  static List<Agendamento> agendamentos(String petId) => petById(petId) == null
+      ? []
+      : [
+          Agendamento(
+            data: _hoje.add(const Duration(days: 5, hours: 14, minutes: 30)),
+            tipo: 'Consulta Geral',
+            veterinario: 'Dra. Ana Silva',
+            local: 'Clínica VetHome',
+            status: StatusAgendamento.confirmado,
+          ),
+          Agendamento(
+            data: _hoje.add(const Duration(days: 20, hours: 10)),
+            tipo: 'Vacinação',
+            veterinario: 'Dr. João Mendes',
+            local: 'Unidade Central',
+            status: StatusAgendamento.pendente,
+          ),
+          ...?_novosAgendamentos[petId],
+        ];
+}
+
+class PersistenceBlockedException implements Exception {
+  const PersistenceBlockedException();
+
+  @override
+  String toString() =>
+      'O armazenamento local está protegido contra alterações nesta sessão.';
 }
