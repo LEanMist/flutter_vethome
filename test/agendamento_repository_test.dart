@@ -88,9 +88,21 @@ void main() {
   test('limite de cancelamento considera a virada do dia', () {
     final data = DateTime(2030, 5, 10);
     final limite = limiteCancelamentoAgendamento(data, '00:15');
-    expect(limite, DateTime(2030, 5, 9, 23, 45));
+    expect(limite.isAtSameMomentAs(DateTime.utc(2030, 5, 10, 2, 45)), isTrue);
     expect(podeCancelarAgendamento(data, '00:15', agora: limite.subtract(const Duration(seconds: 1))), isTrue);
     expect(podeCancelarAgendamento(data, '00:15', agora: limite), isFalse);
+  });
+
+  test('horários usam São Paulo independentemente do fuso do aparelho', () {
+    final data = DateTime(2030, 5, 10);
+    expect(
+      dataHoraAgendamento(data, '13:00').isAtSameMomentAs(DateTime.utc(2030, 5, 10, 16)),
+      isTrue,
+    );
+    expect(podeCancelarAgendamento(data, '13:00', agora: DateTime.utc(2030, 5, 10, 15, 29)), isTrue);
+    expect(podeCancelarAgendamento(data, '13:00', agora: DateTime.utc(2030, 5, 10, 15, 30)), isFalse);
+    expect(horarioJaPassou(data, '13:00', agora: DateTime.utc(2030, 5, 10, 15, 59)), isFalse);
+    expect(horarioJaPassou(data, '13:00', agora: DateTime.utc(2030, 5, 10, 16)), isTrue);
   });
 
   test('serializa dados do agendamento para armazenamento', () {

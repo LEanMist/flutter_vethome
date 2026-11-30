@@ -6,6 +6,7 @@ import 'package:flutter_vethome/models/pet.dart';
 import 'package:flutter_vethome/models/vacina.dart';
 import 'package:flutter_vethome/repositories/agendamento_repository.dart';
 import 'package:flutter_vethome/repositories/vacina_repository.dart';
+import 'package:flutter_vethome/services/fuso_horario.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:flutter_vethome/widgets/barra_rolagem.dart';
 import 'package:flutter_vethome/widgets/botao_estilizado.dart';
@@ -95,7 +96,7 @@ class _VacinacaoPageState extends State<VacinacaoPage>
       if (id == null || widget.pet.usuarioId != widget.usuarioId) {
         throw StateError('Não foi possível identificar o pet.');
       }
-      final vacinas = widget.vacinaRepository.findByPet(widget.usuarioId, id);
+      final vacinas = await widget.vacinaRepository.carregarPet(widget.usuarioId, id);
       final agendamentos = await widget.agendamentoRepository.findByPetId(id);
       if (!mounted || versao != _versao) return;
       setState(() {
@@ -104,7 +105,7 @@ class _VacinacaoPageState extends State<VacinacaoPage>
         _carregando = false;
       });
       final agora = DateTime.now();
-      var proximaAtualizacao = DateTime(agora.year, agora.month, agora.day + 1);
+      var proximaAtualizacao = inicioProximoDiaSaoPaulo(agora);
       for (final agendamento in agendamentos) {
         if (agendamento.usuarioId == widget.usuarioId &&
             agendamento.petId == id &&
@@ -235,7 +236,7 @@ class _VacinacaoPageState extends State<VacinacaoPage>
               SizedBox(height: 14),
               TextButton.icon(
                 onPressed: () async {
-                  final hoje = DateUtils.dateOnly(DateTime.now());
+                  final hoje = hojeSaoPaulo();
                   final nascimento = DateUtils.dateOnly(widget.pet.dataNascimento);
                   final data = await _escolherData(
                     titulo: 'Data de aplicação',
@@ -299,15 +300,16 @@ class _VacinacaoPageState extends State<VacinacaoPage>
     );
     if (!mounted || salvar != true) return;
     try {
-      widget.vacinaRepository.save(VacinaRegistrada(
+      await widget.vacinaRepository.salvarPersistido(VacinaRegistrada(
         usuarioId: widget.usuarioId,
         petId: widget.pet.id!,
         servicoId: servico.id,
         aplicadaEm: aplicada,
       ));
+      if (!mounted) return;
       _atualizar();
     } catch (error) {
-      _mensagem('Não foi possível adicionar a vacina: $error');
+      if (mounted) _mensagem('Não foi possível adicionar a vacina: $error');
     }
   }
 
@@ -315,7 +317,7 @@ class _VacinacaoPageState extends State<VacinacaoPage>
     final aplicada = situacao.aplicadaEm;
     if (aplicada == null) return;
     final primeira = aplicada.add(const Duration(days: 1));
-    final hoje = DateUtils.dateOnly(DateTime.now());
+    final hoje = hojeSaoPaulo();
     final data = await _escolherData(
       titulo: 'Próxima data informada pelo veterinário',
       primeira: primeira,
@@ -324,7 +326,7 @@ class _VacinacaoPageState extends State<VacinacaoPage>
     );
     if (!mounted || data == null) return;
     try {
-      widget.vacinaRepository.save(VacinaRegistrada(
+      await widget.vacinaRepository.salvarPersistido(VacinaRegistrada(
         usuarioId: vacina.usuarioId,
         petId: vacina.petId,
         servicoId: vacina.servicoId,
@@ -332,9 +334,10 @@ class _VacinacaoPageState extends State<VacinacaoPage>
         proximaEm: data,
         aplicacaoDaProxima: aplicada,
       ));
+      if (!mounted) return;
       _atualizar();
     } catch (error) {
-      _mensagem('Não foi possível salvar a próxima data: $error');
+      if (mounted) _mensagem('Não foi possível salvar a próxima data: $error');
     }
   }
 
@@ -393,10 +396,11 @@ class _VacinacaoPageState extends State<VacinacaoPage>
     );
     if (!mounted || confirmar != true) return;
     try {
-      widget.vacinaRepository.delete(vacina.usuarioId, vacina.petId, vacina.servicoId);
+      await widget.vacinaRepository.excluirPersistido(vacina.usuarioId, vacina.petId, vacina.servicoId);
+      if (!mounted) return;
       _atualizar();
     } catch (error) {
-      _mensagem('Não foi possível excluir a vacina: $error');
+      if (mounted) _mensagem('Não foi possível excluir a vacina: $error');
     }
   }
 

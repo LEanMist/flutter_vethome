@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_vethome/services/fuso_horario.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:flutter_vethome/widgets/etiqueta_perfil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,7 +10,7 @@ Future<DateTime?> selecionarDataAgendamento(
   BuildContext context, {
   required DateTime dataInicial,
 }) {
-  final hoje = DateUtils.dateOnly(DateTime.now());
+  final hoje = hojeSaoPaulo();
   var dataTemporaria = dataInicial.isBefore(hoje) ? hoje : dataInicial;
   return showDialog<DateTime>(
     context: context,
@@ -65,6 +66,7 @@ class CalendarioAgendamento extends StatefulWidget {
     this.compacto = true,
     this.mostrarEtiqueta = true,
     this.arredondarTopo = false,
+    this.permitirDatasPassadas = false,
   }) : assert(alturaCalendario > 0),
        assert(largura == null || largura > 0),
        assert(escala > 0);
@@ -78,6 +80,7 @@ class CalendarioAgendamento extends StatefulWidget {
   final bool compacto;
   final bool mostrarEtiqueta;
   final bool arredondarTopo;
+  final bool permitirDatasPassadas;
 
   @override
   State<CalendarioAgendamento> createState() => _CalendarioAgendamentoState();
@@ -143,7 +146,7 @@ class _CalendarioAgendamentoState extends State<CalendarioAgendamento> {
   }
 
   DateTime get _mesAtual {
-    final hoje = DateTime.now();
+    final hoje = agoraSaoPaulo();
     return DateTime(hoje.year, hoje.month);
   }
 
@@ -152,12 +155,13 @@ class _CalendarioAgendamentoState extends State<CalendarioAgendamento> {
       _mesVisivel.year,
       _mesVisivel.month + quantidade,
     );
-    if (proximoMes.isBefore(_mesAtual)) return;
+    if (!widget.permitirDatasPassadas && proximoMes.isBefore(_mesAtual)) return;
 
     final ultimoDia = DateTime(proximoMes.year, proximoMes.month + 1, 0).day;
     var diaSelecionado = math.min(widget.dataSelecionada.day, ultimoDia);
-    if (proximoMes == _mesAtual && diaSelecionado < DateTime.now().day) {
-      diaSelecionado = DateTime.now().day;
+    if (!widget.permitirDatasPassadas &&
+        proximoMes == _mesAtual && diaSelecionado < agoraSaoPaulo().day) {
+      diaSelecionado = agoraSaoPaulo().day;
     }
     setState(() => _mesVisivel = proximoMes);
     widget.onDataSelecionada(
@@ -167,7 +171,10 @@ class _CalendarioAgendamentoState extends State<CalendarioAgendamento> {
 
   void _selecionarData(DateTime data) {
     final selecionada = DateUtils.dateOnly(data);
-    if (selecionada.isBefore(DateUtils.dateOnly(DateTime.now()))) return;
+    if (!widget.permitirDatasPassadas &&
+        selecionada.isBefore(hojeSaoPaulo())) {
+      return;
+    }
 
     setState(() => _mesVisivel = DateTime(data.year, data.month));
     widget.onDataSelecionada(selecionada);
@@ -187,7 +194,7 @@ class _CalendarioAgendamentoState extends State<CalendarioAgendamento> {
           math.max(24.0, (alturaCalendario - alturaBase) / 6),
         )
         .toDouble();
-    final hoje = DateUtils.dateOnly(DateTime.now());
+    final hoje = hojeSaoPaulo();
     final primeiroDia = DateTime(_mesVisivel.year, _mesVisivel.month);
     final inicioGrade = DateTime(
       primeiroDia.year,
@@ -228,7 +235,7 @@ class _CalendarioAgendamentoState extends State<CalendarioAgendamento> {
                         height: 48,
                         child: Row(
                           children: [
-                            if (_mesVisivel.isAfter(_mesAtual))
+                            if (widget.permitirDatasPassadas || _mesVisivel.isAfter(_mesAtual))
                               IconButton(
                                 tooltip: 'Mês anterior',
                                 onPressed: () => _mudarMes(-1),
@@ -318,7 +325,7 @@ class _CalendarioAgendamentoState extends State<CalendarioAgendamento> {
                                 shape: const CircleBorder(),
                                 child: InkWell(
                                   customBorder: const CircleBorder(),
-                                  onTap: dataPassada
+                                  onTap: dataPassada && !widget.permitirDatasPassadas
                                       ? null
                                       : () => _selecionarData(data),
                                   child: Container(
@@ -337,7 +344,7 @@ class _CalendarioAgendamentoState extends State<CalendarioAgendamento> {
                                       style: GoogleFonts.comfortaa(
                                         color: selecionada
                                             ? VetCores.marrom
-                                            : !mesmoMes || dataPassada
+                                            : !mesmoMes || (dataPassada && !widget.permitirDatasPassadas)
                                             ? VetCores.marrom50
                                             : VetCores.marrom,
                                         fontSize: tamanhoFonte,

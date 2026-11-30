@@ -8,9 +8,15 @@ abstract class UsuarioRepository {
   Usuario? findByCpf(String cpf);
   Usuario? autenticar(String email, String senha);
   void save(Usuario usuario, {String? senha});
+
+  Future<void> atualizar() async {}
+  Future<Usuario?> carregarDadosAgendamento(String id) async => findById(id);
+  Future<void> salvarPersistido(Usuario usuario, {String? senha}) async {
+    save(usuario, senha: senha);
+  }
 }
 
-class InMemoryUsuarioRepository implements UsuarioRepository {
+class InMemoryUsuarioRepository extends UsuarioRepository {
   InMemoryUsuarioRepository({bool incluirUsuarioTeste = false}) {
     if (incluirUsuarioTeste) _criarUsuarioTeste();
   }
@@ -18,9 +24,7 @@ class InMemoryUsuarioRepository implements UsuarioRepository {
   static const usuarioTesteEmail = 'teste@vethome.com';
   static const usuarioTesteSenha = 'Teste123';
 
-  static final InMemoryUsuarioRepository instance = InMemoryUsuarioRepository(
-    incluirUsuarioTeste: true,
-  );
+  static final InMemoryUsuarioRepository instance = InMemoryUsuarioRepository();
 
   final Map<String, Usuario> _usuarios = <String, Usuario>{};
   final Map<String, String> _senhasPorUsuarioId = <String, String>{};

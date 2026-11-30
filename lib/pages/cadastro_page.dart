@@ -7,6 +7,7 @@ import 'package:flutter_vethome/models/usuario.dart';
 import 'package:flutter_vethome/pages/carregamento.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
 import 'package:flutter_vethome/services/cep_lookup_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'menu_page.dart';
 import 'package:flutter_vethome/widgets/campo_cadastro.dart';
 import 'package:flutter_vethome/widgets/botao_cadastrar.dart';
@@ -16,10 +17,16 @@ class InformacoesCadastroPage extends StatefulWidget {
     super.key,
     this.usuarioRepository,
     this.cepLookupService,
-  });
+    this.emailAutenticado,
+    this.onCadastroOnlineConcluido,
+    this.onSairOnline,
+  }) : assert((emailAutenticado == null) == (onCadastroOnlineConcluido == null));
 
   final UsuarioRepository? usuarioRepository;
   final CepLookupService? cepLookupService;
+  final String? emailAutenticado;
+  final VoidCallback? onCadastroOnlineConcluido;
+  final Future<void> Function()? onSairOnline;
 
   @override
   State<InformacoesCadastroPage> createState() =>
@@ -57,6 +64,10 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
     _repository =
         widget.usuarioRepository ?? InMemoryUsuarioRepository.instance;
     _cepLookupService = widget.cepLookupService ?? ViaCepLookupService();
+    if (widget.emailAutenticado != null) {
+      _emailController.text = widget.emailAutenticado!;
+      _confirmarEmailController.text = widget.emailAutenticado!;
+    }
   }
 
   @override
@@ -255,22 +266,23 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
     if (telefone != confirmarTelefone) {
       errors['confirmarTelefone'] = 'Os telefones não coincidem.';
     }
-    if (Usuario.normalizeEmail(_emailController.text) !=
+    final online = widget.emailAutenticado != null;
+    if (!online && Usuario.normalizeEmail(_emailController.text) !=
         Usuario.normalizeEmail(_confirmarEmailController.text)) {
       errors['confirmarEmail'] = 'Os e-mails não coincidem.';
     }
     final senha = _senhaController.text;
-    if (senha.length < 8 ||
+    if (!online && (senha.length < 8 ||
         !RegExp(r'[a-z]').hasMatch(senha) ||
         !RegExp(r'[A-Z]').hasMatch(senha) ||
-        !RegExp(r'\d').hasMatch(senha)) {
+        !RegExp(r'\d').hasMatch(senha))) {
       errors['senha'] =
           'Use 8 caracteres ou mais, com letras maiúsculas, minúsculas e números.';
     }
-    if (senha != _confirmarSenhaController.text) {
+    if (!online && senha != _confirmarSenhaController.text) {
       errors['confirmarSenha'] = 'As senhas não coincidem.';
     }
-    if (_repository.findByEmail(usuario.email) != null) {
+    if (!online && _repository.findByEmail(usuario.email) != null) {
       errors['email'] = 'Este e-mail já está cadastrado.';
     }
     if (_repository.findByCpf(usuario.cpf) != null) {
@@ -326,7 +338,13 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
 
     if (!mounted) return;
     try {
-      _repository.save(usuario, senha: senha);
+      setState(() => _validandoCadastro = true);
+      await _repository.salvarPersistido(usuario, senha: online ? null : senha);
+      if (!mounted) return;
+      if (online) {
+        widget.onCadastroOnlineConcluido?.call();
+        return;
+      }
       final usuarioSalvo = _repository.findByEmail(usuario.email);
       if (usuarioSalvo?.id == null) {
         _mostrarMensagem('Não foi possível identificar o usuário cadastrado.');
@@ -347,7 +365,17 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
         ),
       );
     } on ArgumentError catch (error) {
-      _mostrarMensagem(error.message.toString());
+      if (mounted) _mostrarMensagem(error.message.toString());
+    } on PostgrestException catch (error) {
+      if (mounted) {
+        _mostrarMensagem(error.code == '23505'
+            ? 'Este CPF já está cadastrado.'
+            : 'Não foi possível salvar o cadastro. Tente novamente.');
+      }
+    } catch (_) {
+      if (mounted) _mostrarMensagem('Não foi possível salvar o cadastro. Tente novamente.');
+    } finally {
+      if (mounted) setState(() => _validandoCadastro = false);
     }
   }
 
@@ -381,6 +409,38 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
         ),
         centerTitle: true,
         elevation: 0,
+        actions: [
+          if (widget.onSairOnline != null)
+            IconButton(
+              tooltip: 'Sair da conta',
+              onPressed: _validandoCadastro ? null : () async {
+                final confirmar = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Sair da conta?'),
+                    content: const Text('Os dados ainda não salvos serão descartados.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Cancelar'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Sair'),
+                      ),
+                    ],
+                  ),
+                );
+                if (!context.mounted || confirmar != true) return;
+                try {
+                  await widget.onSairOnline!();
+                } catch (_) {
+                  if (context.mounted) _mostrarMensagem('Não foi possível sair. Tente novamente.');
+                }
+              },
+              icon: const Icon(Icons.logout),
+            ),
+        ],
       ),
       body: SafeArea(
         child: LayoutBuilder(
@@ -556,6 +616,7 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
                 errorKey: 'complemento',
               ),
               SizedBox(height: espacamentoCampos),
+              if (widget.emailAutenticado == null) ...[
               campo(
                 titulo: 'E-mail',
                 icone: Icons.email,
@@ -593,6 +654,7 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
                 inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
                 obscureText: true,
               ),
+              ],
             ];
 
             return SingleChildScrollView(

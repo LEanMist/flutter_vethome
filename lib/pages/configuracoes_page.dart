@@ -16,12 +16,20 @@ class ConfiguracoesPage extends StatefulWidget {
     this.usuarioId,
     this.agendamentoRepository,
     this.petRepository,
+    this.mostrarEnderecos = true,
+    this.historicoBuilder,
+    this.loginBuilder,
+    this.onSair,
   });
 
   final UsuarioRepository? usuarioRepository;
   final String? usuarioId;
   final AgendamentoRepository? agendamentoRepository;
   final PetRepository? petRepository;
+  final bool mostrarEnderecos;
+  final WidgetBuilder? historicoBuilder;
+  final WidgetBuilder? loginBuilder;
+  final Future<void> Function()? onSair;
 
   @override
   State<ConfiguracoesPage> createState() => _ConfiguracoesPage();
@@ -140,12 +148,14 @@ class _ConfiguracoesPage extends State<ConfiguracoesPage> {
   void _abrirHistorico() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => HistoricoAgendamentoPage(
-          usuarioRepository: widget.usuarioRepository,
-          usuarioId: widget.usuarioId,
-          agendamentoRepository: widget.agendamentoRepository,
-          petRepository: widget.petRepository,
-        ),
+        builder:
+            widget.historicoBuilder ??
+            (_) => HistoricoAgendamentoPage(
+              usuarioRepository: widget.usuarioRepository,
+              usuarioId: widget.usuarioId,
+              agendamentoRepository: widget.agendamentoRepository,
+              petRepository: widget.petRepository,
+            ),
       ),
     );
   }
@@ -165,9 +175,7 @@ class _ConfiguracoesPage extends State<ConfiguracoesPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            style: TextButton.styleFrom(
-              foregroundColor: VetCores.marrom,
-            ),
+            style: TextButton.styleFrom(foregroundColor: VetCores.marrom),
             child: Text(
               'Não',
               style: GoogleFonts.comfortaa(
@@ -194,9 +202,22 @@ class _ConfiguracoesPage extends State<ConfiguracoesPage> {
       ),
     );
     if (!mounted || confirmar != true) return;
+    try {
+      await widget.onSair?.call();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Não foi possível sair da conta. Tente novamente.'),
+        ));
+      }
+      return;
+    }
+    if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
-        builder: (_) => LoginPage(usuarioRepository: widget.usuarioRepository),
+        builder:
+            widget.loginBuilder ??
+            (_) => LoginPage(usuarioRepository: widget.usuarioRepository),
       ),
       (route) => false,
     );
@@ -242,49 +263,35 @@ class _ConfiguracoesPage extends State<ConfiguracoesPage> {
                     compacto: compacto,
                     onTap: _abrirTemas,
                   ),
-                  Divider(
-                    height: 1,
-                    thickness: 1.5,
-                    color: VetCores.marrom25,
-                  ),
-                  Opcao(
-                    texto: 'Meus Endereços',
-                    compacto: compacto,
-                    onTap: _abrirEnderecos,
-                  ),
-                  Divider(
-                    height: 1,
-                    thickness: 1.5,
-                    color: VetCores.marrom25,
-                  ),
+                  Divider(height: 1, thickness: 1.5, color: VetCores.marrom25),
+                  if (widget.mostrarEnderecos) ...[
+                    Opcao(
+                      texto: 'Meus Endereços',
+                      compacto: compacto,
+                      onTap: _abrirEnderecos,
+                    ),
+                    Divider(
+                      height: 1,
+                      thickness: 1.5,
+                      color: VetCores.marrom25,
+                    ),
+                  ],
                   Opcao(
                     texto: 'Suporte',
                     compacto: compacto,
                     onTap: _abrirSuporte,
                   ),
-                  Divider(
-                    height: 1,
-                    thickness: 1.5,
-                    color: VetCores.marrom25,
-                  ),
+                  Divider(height: 1, thickness: 1.5, color: VetCores.marrom25),
                   Opcao(
                     texto: 'Histórico',
                     compacto: compacto,
                     onTap: _abrirHistorico,
                   ),
-                  Divider(
-                    height: 1,
-                    thickness: 1.5,
-                    color: VetCores.marrom25,
-                  ),
-                  Opcao(
-                    texto: 'Sair',
-                    compacto: compacto,
-                    onTap: _sair,
-                  ),
-                ]
-              )
-            )
+                  Divider(height: 1, thickness: 1.5, color: VetCores.marrom25),
+                  Opcao(texto: 'Sair', compacto: compacto, onTap: _sair),
+                ],
+              ),
+            ),
           ],
         );
       },

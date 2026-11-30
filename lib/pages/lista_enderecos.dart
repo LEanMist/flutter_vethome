@@ -67,12 +67,12 @@ class _ListaEnderecosState extends State<ListaEnderecos> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
   }
 
-  void _aplicar(
+  Future<void> _aplicar(
     EnderecoUsuario original,
     bool principal,
     int indiceAdicional,
     EnderecoUsuario? novo,
-  ) {
+  ) async {
     final usuario = _usuario;
     if (usuario == null) {
       _mensagem('Não foi possível carregar os dados do usuário.');
@@ -111,11 +111,12 @@ class _ListaEnderecosState extends State<ListaEnderecos> {
       atualizado = usuario.copyWith(enderecosAdicionais: enderecos);
     }
     try {
-      _repository.save(atualizado);
+      await _repository.salvarPersistido(atualizado);
+      if (!mounted) return;
       setState(() {});
       _mensagem(novo == null ? 'Endereço excluído.' : 'Endereço atualizado.');
     } catch (error) {
-      _mensagem('Não foi possível salvar o endereço: $error');
+      if (mounted) _mensagem('Não foi possível salvar o endereço: $error');
     }
   }
 
@@ -143,11 +144,12 @@ class _ListaEnderecosState extends State<ListaEnderecos> {
           )
         : _comPrincipal(usuario, endereco);
     try {
-      _repository.save(atualizado);
+      await _repository.salvarPersistido(atualizado);
+      if (!mounted) return;
       setState(() {});
       _mensagem('Endereço adicionado.');
     } catch (error) {
-      _mensagem('Não foi possível salvar o endereço: $error');
+      if (mounted) _mensagem('Não foi possível salvar o endereço: $error');
     }
   }
 
@@ -164,7 +166,7 @@ class _ListaEnderecosState extends State<ListaEnderecos> {
       ),
     );
     if (!mounted || novo == null) return;
-    _aplicar(endereco, principal, indiceAdicional, novo);
+    await _aplicar(endereco, principal, indiceAdicional, novo);
   }
 
   Future<void> _deletar(
@@ -215,7 +217,7 @@ class _ListaEnderecosState extends State<ListaEnderecos> {
       ),
     );
     if (!mounted || confirmar != true) return;
-    _aplicar(endereco, principal, indiceAdicional, null);
+    await _aplicar(endereco, principal, indiceAdicional, null);
   }
 
   @override

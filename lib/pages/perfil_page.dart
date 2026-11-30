@@ -1,17 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_vethome/models/usuario.dart';
+import 'package:flutter_vethome/models/veterinaria.dart';
 import 'package:flutter_vethome/services/perfil_foto_service.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
+import 'package:flutter_vethome/repositories/veterinaria_repository.dart';
 import 'package:flutter_vethome/widgets/etiqueta_perfil.dart';
 import 'package:flutter_vethome/widgets/opcao.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PerfilPage extends StatefulWidget {
-  const PerfilPage({super.key, this.usuarioRepository, this.usuarioId});
+  const PerfilPage({
+    super.key,
+    this.usuarioRepository,
+    this.usuarioId,
+    this.veterinariaRepository,
+    this.veterinariaId,
+    this.storageClient,
+  }) : assert((veterinariaRepository == null) == (veterinariaId == null));
 
   final UsuarioRepository? usuarioRepository;
   final String? usuarioId;
+  final VeterinariaRepository? veterinariaRepository;
+  final String? veterinariaId;
+  final SupabaseClient? storageClient;
 
   @override
   State<PerfilPage> createState() => _PerfilPage();
@@ -24,11 +37,17 @@ class _PerfilPage extends State<PerfilPage> {
       widget.usuarioRepository ?? InMemoryUsuarioRepository.instance;
 
   Usuario? get _usuarioAtual {
+    if (widget.veterinariaRepository != null) return null;
     final id = widget.usuarioId;
     if (id != null) return _repository.findById(id);
     final usuarios = _repository.findAll();
     return usuarios.isEmpty ? null : usuarios.first;
   }
+
+  Veterinaria? get _veterinariaAtual =>
+      widget.veterinariaId == null
+          ? null
+          : widget.veterinariaRepository!.findById(widget.veterinariaId!);
 
   Future<void> _selecionarFoto() async {
     try {
@@ -36,16 +55,34 @@ class _PerfilPage extends State<PerfilPage> {
       if (picked == null || !mounted) return;
 
       final usuario = _usuarioAtual;
+      final veterinaria = _veterinariaAtual;
+      if (widget.veterinariaRepository != null && veterinaria == null) {
+        throw StateError('Não foi possível encontrar a veterinária.');
+      }
       final caminho = await armazenarFotoPerfil(
         picked,
-        usuario?.id ?? usuario?.email ?? 'perfil',
+        veterinaria?.id ?? usuario?.id ?? usuario?.email ?? 'perfil',
+        client: widget.storageClient,
       );
       if (!mounted) return;
 
       if (usuario != null) {
-        _repository.save(usuario.copyWith(fotoPerfilPath: caminho));
+        await _repository.salvarPersistido(usuario.copyWith(fotoPerfilPath: caminho));
+      } else if (veterinaria != null) {
+        await widget.veterinariaRepository!.salvarPersistido(veterinaria.copyWith(fotoPerfilPath: caminho));
       }
+      if (!mounted) return;
       setState(() => _fotoPerfilPath = caminho);
+      if (widget.storageClient != null) {
+        try {
+          await removerFotoAnterior(
+            veterinaria?.fotoPerfilPath ?? usuario?.fotoPerfilPath,
+            widget.storageClient!,
+          );
+        } catch (_) {
+          if (mounted) _mostrarMensagem('Foto salva, mas não foi possível remover a anterior.');
+        }
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -65,9 +102,9 @@ class _PerfilPage extends State<PerfilPage> {
     ).showSnackBar(SnackBar(content: Text(mensagem)));
   }
 
-  void _salvarUsuario(Usuario usuario) {
+  Future<void> _salvarUsuario(Usuario usuario) async {
     try {
-      _repository.save(usuario);
+      await _repository.salvarPersistido(usuario);
       if (mounted) setState(() {});
     } catch (error) {
       if (mounted) {
@@ -78,12 +115,13 @@ class _PerfilPage extends State<PerfilPage> {
 
   Future<void> _editarNome() async {
     final usuario = _usuarioAtual;
-    if (usuario == null) {
+    final veterinaria = _veterinariaAtual;
+    if (usuario == null && veterinaria == null) {
       _mostrarMensagem('Cadastre um usuário antes de editar o perfil.');
       return;
     }
 
-    var nomeEditado = usuario.nome;
+    var nomeEditado = veterinaria?.nome ?? usuario!.nome;
     final novoNome = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -96,7 +134,7 @@ class _PerfilPage extends State<PerfilPage> {
           ),
         ),
         content: TextFormField(
-          initialValue: usuario.nome,
+          initialValue: nomeEditado,
           textCapitalization: TextCapitalization.words,
           style: GoogleFonts.comfortaa(
             color: VetCores.marrom,
@@ -151,12 +189,22 @@ class _PerfilPage extends State<PerfilPage> {
       return;
     }
 
-    _salvarUsuario(usuario.copyWith(nome: nome));
+    if (veterinaria != null) {
+      try {
+        await widget.veterinariaRepository!.salvarPersistido(veterinaria.copyWith(nome: nome));
+        if (mounted) setState(() {});
+      } catch (error) {
+        if (mounted) _mostrarMensagem('Não foi possível atualizar os dados: $error');
+      }
+    } else {
+      await _salvarUsuario(usuario!.copyWith(nome: nome));
+    }
   }
 
   Future<void> _editarDataNascimento() async {
     final usuario = _usuarioAtual;
-    if (usuario == null) {
+    final veterinaria = _veterinariaAtual;
+    if (usuario == null && veterinaria == null) {
       _mostrarMensagem('Cadastre um usuário antes de editar o perfil.');
       return;
     }
@@ -164,20 +212,30 @@ class _PerfilPage extends State<PerfilPage> {
     final hoje = DateTime.now();
     final data = await showDatePicker(
       context: context,
-      initialDate: usuario.dataNascimento ?? DateTime(hoje.year - 18),
+      initialDate: veterinaria?.dataNascimento ?? usuario?.dataNascimento ?? DateTime(hoje.year - 18),
       firstDate: DateTime(1900),
       lastDate: hoje,
     );
 
     if (!mounted || data == null) return;
-    _salvarUsuario(usuario.copyWith(dataNascimento: data));
+    if (veterinaria != null) {
+      try {
+        await widget.veterinariaRepository!.salvarPersistido(veterinaria.copyWith(dataNascimento: data));
+        if (mounted) setState(() {});
+      } catch (error) {
+        if (mounted) _mostrarMensagem('Não foi possível atualizar os dados: $error');
+      }
+    } else {
+      await _salvarUsuario(usuario!.copyWith(dataNascimento: data));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final usuario = _usuarioAtual;
-    final fotoPerfilPath = usuario?.fotoPerfilPath ?? _fotoPerfilPath;
-    final dataNascimento = usuario?.dataNascimento;
+    final veterinaria = _veterinariaAtual;
+    final fotoPerfilPath = veterinaria?.fotoPerfilPath ?? usuario?.fotoPerfilPath ?? _fotoPerfilPath;
+    final dataNascimento = veterinaria?.dataNascimento ?? usuario?.dataNascimento;
     final dataNascimentoFormatada = dataNascimento == null
         ? 'Data de nascimento não cadastrada'
         : '${dataNascimento.day.toString().padLeft(2, '0')}/'
@@ -226,7 +284,7 @@ class _PerfilPage extends State<PerfilPage> {
                           top: EtiquetaPerfil.offsetTop,
                         ),
                         child: EtiquetaPerfil(
-                          nome: usuario?.nome ?? 'Nome não cadastrado',
+                          nome: veterinaria?.nome ?? usuario?.nome ?? 'Nome não cadastrado',
                           fotoPerfilPath: fotoPerfilPath,
                           compacto: compacto,
                           onSelecionarFoto: _selecionarFoto,
@@ -245,13 +303,15 @@ class _PerfilPage extends State<PerfilPage> {
                       color: VetCores.marrom,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      dataNascimentoFormatada,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.comfortaa(
-                        color: VetCores.marrom,
-                        fontSize: tamanhoFonte,
-                        fontWeight: FontWeight.bold,
+                    Flexible(
+                      child: Text(
+                        dataNascimentoFormatada,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.comfortaa(
+                          color: VetCores.marrom,
+                          fontSize: tamanhoFonte,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ],

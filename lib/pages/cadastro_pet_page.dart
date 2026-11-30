@@ -36,6 +36,7 @@ class _CadastroPetPage extends State<CadastroPetPage> {
   PetType? _tipo;
   PetGenero? _genero;
   DateTime? _dataNascimento;
+  bool _salvando = false;
   final Map<String, String> _errors = <String, String>{};
 
   @override
@@ -143,7 +144,8 @@ class _CadastroPetPage extends State<CadastroPetPage> {
     }
   }
 
-  void _cadastrar() {
+  Future<void> _cadastrar() async {
+    if (_salvando) return;
     final peso = interpretarPesoPet(pesoController.text);
     if (peso == null) {
       const erro = 'Peso deve ser maior que zero.';
@@ -181,7 +183,9 @@ class _CadastroPetPage extends State<CadastroPetPage> {
     }
 
     try {
-      repository.save(pet);
+      _salvando = true;
+      await repository.salvarPersistido(pet);
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -193,7 +197,11 @@ class _CadastroPetPage extends State<CadastroPetPage> {
         ),
       );
     } on ArgumentError catch (error) {
-      _showError(error.message.toString());
+      if (mounted) _showError(error.message.toString());
+    } catch (_) {
+      if (mounted) _showError('Não foi possível cadastrar o pet. Tente novamente.');
+    } finally {
+      _salvando = false;
     }
   }
 

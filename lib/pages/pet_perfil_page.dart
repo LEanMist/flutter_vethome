@@ -12,6 +12,7 @@ import 'package:flutter_vethome/repositories/pet_repository.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
 import 'package:flutter_vethome/repositories/vacina_repository.dart';
 import 'package:flutter_vethome/services/perfil_foto_service.dart';
+import 'package:flutter_vethome/services/fuso_horario.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:flutter_vethome/widgets/barra_rolagem.dart';
 import 'package:flutter_vethome/widgets/botao_estilizado.dart';
@@ -20,6 +21,7 @@ import 'package:flutter_vethome/widgets/etiqueta_perfil.dart';
 import 'package:flutter_vethome/widgets/seletor_horario.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PetPerfilPage extends StatefulWidget {
   const PetPerfilPage({
@@ -33,6 +35,7 @@ class PetPerfilPage extends StatefulWidget {
     this.onAgendamentoConcluido,
     this.atualizacaoAgendamentos,
     this.vacinaRepository,
+    this.storageClient,
   });
 
   final String petId;
@@ -44,6 +47,7 @@ class PetPerfilPage extends StatefulWidget {
   final VoidCallback? onAgendamentoConcluido;
   final Listenable? atualizacaoAgendamentos;
   final VacinaRepository? vacinaRepository;
+  final SupabaseClient? storageClient;
 
   @override
   State<PetPerfilPage> createState() => _PetPerfilPage();
@@ -185,7 +189,7 @@ class _PetPerfilPage extends State<PetPerfilPage> with WidgetsBindingObserver {
     try {
       final data = await selecionarDataAgendamento(
         context,
-        dataInicial: DateUtils.dateOnly(DateTime.now()),
+        dataInicial: hojeSaoPaulo(),
       );
       if (!mounted || data == null) return;
       final horario = await selecionarHorarioAgendamento(
@@ -253,14 +257,24 @@ class _PetPerfilPage extends State<PetPerfilPage> with WidgetsBindingObserver {
       if (_pet == null) {
         throw StateError('Não foi possível encontrar o pet.');
       }
-      final caminho = await armazenarFotoPet(imagem, widget.petId);
+      final caminho = await armazenarFotoPet(
+        imagem, widget.petId, client: widget.storageClient,
+      );
       if (!mounted) return;
       final pet = _pet;
       if (pet == null) {
         throw StateError('Não foi possível encontrar o pet.');
       }
-      widget.petRepository.save(pet.copyWith(fotoPerfilPath: caminho));
+      await widget.petRepository.salvarPersistido(pet.copyWith(fotoPerfilPath: caminho));
+      if (!mounted) return;
       setState(() {});
+      if (widget.storageClient != null) {
+        try {
+          await removerFotoAnterior(pet.fotoPerfilPath, widget.storageClient!);
+        } catch (_) {
+          if (mounted) _mostrarMensagem('Foto salva, mas não foi possível remover a anterior.');
+        }
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

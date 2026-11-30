@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_vethome/models/pet.dart';
 import 'package:flutter_vethome/repositories/pet_repository.dart';
 import 'package:flutter_vethome/repositories/agendamento_repository.dart';
+import 'package:flutter_vethome/repositories/contato_repository.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
+import 'package:flutter_vethome/repositories/vacina_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_vethome/widgets/pet_card.dart';
 import 'agendamento_page.dart';
 import 'contato_page.dart';
@@ -22,30 +26,41 @@ class MenuPage extends StatefulWidget {
     this.usuarioId,
     this.petRepository,
     this.agendamentoRepository,
+    this.contatoRepository,
+    this.vacinaRepository,
+    this.onSair,
+    this.loginBuilder,
+    this.storageClient,
   });
 
   final UsuarioRepository? usuarioRepository;
   final String? usuarioId;
   final PetRepository? petRepository;
   final AgendamentoRepository? agendamentoRepository;
+  final ContatoStore? contatoRepository;
+  final VacinaRepository? vacinaRepository;
+  final Future<void> Function()? onSair;
+  final WidgetBuilder? loginBuilder;
+  final SupabaseClient? storageClient;
 
   @override
   State<MenuPage> createState() => _MenuPage();
 }
 
-class _MenuPage extends State<MenuPage> {
+class _MenuPage extends State<MenuPage> with WidgetsBindingObserver {
   late final PetRepository repository;
   late final UsuarioRepository _usuarioRepository;
   late final String? _usuarioId;
-  late final List<Widget> telas;
   late List<Pet> _pets;
   String? _petSelecionadoId;
   final _atualizacaoAgendamentos = ValueNotifier<int>(0);
   int indiceAtual = 0;
+  bool _atualizandoDados = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     repository = widget.petRepository ?? InMemoryPetRepository.instance;
     _usuarioRepository =
         widget.usuarioRepository ?? InMemoryUsuarioRepository.instance;
@@ -53,14 +68,19 @@ class _MenuPage extends State<MenuPage> {
     _usuarioId =
         widget.usuarioId ?? (usuarios.isEmpty ? null : usuarios.first.id);
     _pets = _petsDoUsuario();
-    telas = [
+  }
+
+  List<Widget> get telas => [
       PerfilPage(
         usuarioRepository: _usuarioRepository,
         usuarioId: _usuarioId,
+        storageClient: widget.storageClient,
       ),
       ContatoPage(
         usuarioRepository: _usuarioRepository,
         usuarioId: _usuarioId,
+        contatoRepository: widget.contatoRepository,
+        ativo: indiceAtual == 2,
       ),
       AgendamentoPage(
         usuarioRepository: _usuarioRepository,
@@ -75,14 +95,43 @@ class _MenuPage extends State<MenuPage> {
         usuarioId: _usuarioId,
         petRepository: repository,
         agendamentoRepository: widget.agendamentoRepository,
+        onSair: widget.onSair,
+        loginBuilder: widget.loginBuilder,
       ),
     ];
-  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _atualizacaoAgendamentos.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_atualizarDados());
+  }
+
+  Future<void> _atualizarDados() async {
+    if (_atualizandoDados) return;
+    _atualizandoDados = true;
+    try {
+      await _usuarioRepository.atualizar();
+      await repository.atualizar();
+      if (!mounted) return;
+      setState(() {
+        _pets = _petsDoUsuario();
+      });
+      _atualizacaoAgendamentos.value++;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Não foi possível atualizar os dados. Verifique a conexão.'),
+        ));
+      }
+    } finally {
+      _atualizandoDados = false;
+    }
   }
 
   List<Pet> _petsDoUsuario() {
@@ -109,6 +158,11 @@ class _MenuPage extends State<MenuPage> {
             usuarioId: _usuarioId,
             petRepository: repository,
             agendamentoRepository: widget.agendamentoRepository,
+            contatoRepository: widget.contatoRepository,
+            vacinaRepository: widget.vacinaRepository,
+            storageClient: widget.storageClient,
+            onSair: widget.onSair,
+            loginBuilder: widget.loginBuilder,
           ),
         ),
       ),
@@ -256,7 +310,10 @@ class _MenuPage extends State<MenuPage> {
               icone: icones[index],
               tooltip: rotulos[index],
               selecionado: indiceAtual == index,
-              onPressed: () => setState(() => indiceAtual = index),
+              onPressed: () {
+                setState(() => indiceAtual = index);
+                unawaited(_atualizarDados());
+              },
             );
           }),
         ),
@@ -281,6 +338,8 @@ class _MenuPage extends State<MenuPage> {
               petRepository: repository,
               usuarioRepository: _usuarioRepository,
               agendamentoRepository: widget.agendamentoRepository,
+              vacinaRepository: widget.vacinaRepository,
+              storageClient: widget.storageClient,
               atualizacaoAgendamentos: _atualizacaoAgendamentos,
               onAgendamentoConcluido: () => _atualizacaoAgendamentos.value++,
               onVoltar: () => setState(() {

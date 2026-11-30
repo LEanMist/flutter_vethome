@@ -173,7 +173,8 @@ class _FinalizarAgendamentoPageState extends State<FinalizarAgendamentoPage> {
 						cidade: endereco.cidade,
 					);
 		try {
-			_usuarioRepository.save(atualizado);
+			await _usuarioRepository.salvarPersistido(atualizado);
+			if (!mounted) return;
 			final usuarioSalvo = atualizado.id == null
 					? atualizado
 					: _usuarioRepository.findById(atualizado.id!) ?? atualizado;
@@ -184,7 +185,7 @@ class _FinalizarAgendamentoPageState extends State<FinalizarAgendamentoPage> {
 						: 'principal';
 			});
 		} catch (error) {
-			_mostrarMensagem('Não foi possível salvar o endereço: $error');
+			if (mounted) _mostrarMensagem('Não foi possível salvar o endereço: $error');
 		}
 	}
 

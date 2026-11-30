@@ -7,9 +7,14 @@ abstract class PetRepository {
   Pet? findArchivedById(String id);
   void save(Pet pet);
   void delete(String id, String usuarioId);
+
+  Future<void> atualizar() async {}
+  Future<void> salvarPersistido(Pet pet) async => save(pet);
+  Future<void> excluirPersistido(String id, String usuarioId) async =>
+      delete(id, usuarioId);
 }
 
-class InMemoryPetRepository implements PetRepository {
+class InMemoryPetRepository extends PetRepository {
   InMemoryPetRepository();
   static final InMemoryPetRepository instance = InMemoryPetRepository();
 

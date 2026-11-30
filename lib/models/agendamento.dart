@@ -1,3 +1,5 @@
+import 'package:flutter_vethome/services/fuso_horario.dart';
+
 enum CategoriaServico {
   exames,
   vacinas,
@@ -21,10 +23,8 @@ DateTime dataHoraAgendamento(DateTime data, String horario) {
     throw FormatException('Horário inválido: $horario');
   }
   final partes = horario.split(':');
-  return DateTime(
-    data.year,
-    data.month,
-    data.day,
+  return dataHoraSaoPaulo(
+    data,
     int.parse(partes[0]),
     int.parse(partes[1]),
   );
@@ -38,7 +38,7 @@ DateTime limiteCancelamentoAgendamento(DateTime data, String horario) =>
     dataHoraAgendamento(data, horario).subtract(const Duration(minutes: 30));
 
 bool podeCancelarAgendamento(DateTime data, String horario, {DateTime? agora}) =>
-    (agora ?? DateTime.now()).isBefore(limiteCancelamentoAgendamento(data, horario));
+    limiteCancelamentoAgendamento(data, horario).isAfter(agora ?? DateTime.now());
 
 class ServicoAgendamento {
   const ServicoAgendamento({
@@ -99,8 +99,7 @@ class AgendamentoRascunho {
 
   List<String> get errors {
     final validationErrors = <String>[];
-    final hoje = DateTime.now();
-    final dataSemHora = DateTime(hoje.year, hoje.month, hoje.day);
+    final dataSemHora = hojeSaoPaulo();
 
     if (usuarioId.trim().isEmpty) {
       validationErrors.add('O agendamento precisa de um usuário.');
@@ -172,8 +171,7 @@ class Agendamento {
 
   List<String> get errors {
     final validationErrors = <String>[];
-    final hoje = DateTime.now();
-    final dataSemHora = DateTime(hoje.year, hoje.month, hoje.day);
+    final dataSemHora = hojeSaoPaulo();
 
     if (usuarioId.trim().isEmpty) {
       validationErrors.add('O agendamento precisa de um usuário.');

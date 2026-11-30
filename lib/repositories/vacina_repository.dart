@@ -4,9 +4,15 @@ abstract class VacinaRepository {
   List<VacinaRegistrada> findByPet(String usuarioId, String petId);
   void save(VacinaRegistrada vacina);
   void delete(String usuarioId, String petId, String servicoId);
+
+  Future<List<VacinaRegistrada>> carregarPet(String usuarioId, String petId) async =>
+      findByPet(usuarioId, petId);
+  Future<void> salvarPersistido(VacinaRegistrada vacina) async => save(vacina);
+  Future<void> excluirPersistido(String usuarioId, String petId, String servicoId) async =>
+      delete(usuarioId, petId, servicoId);
 }
 
-class InMemoryVacinaRepository implements VacinaRepository {
+class InMemoryVacinaRepository extends VacinaRepository {
   static final instance = InMemoryVacinaRepository();
   final Map<(String, String, String), VacinaRegistrada> _vacinas = {};
 

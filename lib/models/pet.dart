@@ -6,6 +6,7 @@ class Pet {
   Pet({
     this.id,
     this.fotoPerfilPath,
+    this.versao = 0,
     required this.usuarioId,
     required this.tipo,
     required this.nome,
@@ -17,6 +18,7 @@ class Pet {
 
   final String? id;
   final String? fotoPerfilPath;
+  final int versao;
   final String usuarioId;
   final PetType tipo;
   final String nome;
@@ -63,6 +65,7 @@ class Pet {
     return Pet(
       id: id ?? this.id,
       fotoPerfilPath: fotoPerfilPath ?? this.fotoPerfilPath,
+      versao: versao,
       usuarioId: usuarioId,
       tipo: tipo ?? this.tipo,
       nome: nome ?? this.nome,

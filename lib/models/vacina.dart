@@ -1,5 +1,6 @@
 import 'package:flutter_vethome/models/agendamento.dart';
 import 'package:flutter_vethome/models/pet.dart';
+import 'package:flutter_vethome/services/fuso_horario.dart';
 
 const vacinasGato = <ServicoAgendamento>[
   ServicoAgendamento(id: 'v3', categoria: CategoriaServico.vacinas, nome: 'V3'),
@@ -85,7 +86,7 @@ SituacaoVacina situacaoVacina(
   Iterable<Agendamento> agendamentos, {
   DateTime? agora,
 }) {
-  final hoje = _dia(agora ?? DateTime.now());
+  final hoje = _dia(agora ?? agoraSaoPaulo());
   DateTime? aplicada = vacina.aplicadaEm == null ? null : _dia(vacina.aplicadaEm!);
   DateTime? agendada;
   for (final agendamento in agendamentos) {

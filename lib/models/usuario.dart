@@ -4,6 +4,7 @@ class Usuario {
   Usuario({
     this.id,
     this.fotoPerfilPath,
+    this.versao = 0,
     required this.nome,
     required this.dataNascimento,
     required this.genero,
@@ -21,6 +22,7 @@ class Usuario {
 
   final String? id;
   final String? fotoPerfilPath;
+  final int versao;
   final String nome;
   final DateTime? dataNascimento;
   final GeneroUsuario? genero;
@@ -104,6 +106,7 @@ class Usuario {
     return Usuario(
       id: id ?? this.id,
       fotoPerfilPath: fotoPerfilPath ?? this.fotoPerfilPath,
+      versao: versao,
       nome: nome ?? this.nome,
       dataNascimento: dataNascimento ?? this.dataNascimento,
       genero: genero,

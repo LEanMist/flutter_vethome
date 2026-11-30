@@ -8,6 +8,16 @@ abstract class AgendamentoRepository {
   Future<Agendamento> save(Agendamento agendamento);
   Future<Agendamento> cancelar(String id, String usuarioId);
   Future<void> delete(String id);
+
+  Future<Set<String>> horariosOcupados(DateTime data) async {
+    final agendamentos = await findAll();
+    return {
+      for (final agendamento in agendamentos)
+        if (agendamento.status != StatusAgendamento.cancelado &&
+            _mesmoDia(agendamento.data, data))
+          agendamento.horario,
+    };
+  }
 }
 
 class CancelamentoIndisponivelException implements Exception {
@@ -37,19 +47,7 @@ bool _mesmoDia(DateTime primeira, DateTime segunda) =>
     primeira.month == segunda.month &&
     primeira.day == segunda.day;
 
-extension HorariosAgendados on AgendamentoRepository {
-  Future<Set<String>> horariosOcupados(DateTime data) async {
-    final agendamentos = await findAll();
-    return {
-      for (final agendamento in agendamentos)
-        if (agendamento.status != StatusAgendamento.cancelado &&
-            _mesmoDia(agendamento.data, data))
-          agendamento.horario,
-    };
-  }
-}
-
-class InMemoryAgendamentoRepository implements AgendamentoRepository {
+class InMemoryAgendamentoRepository extends AgendamentoRepository {
   InMemoryAgendamentoRepository({DateTime Function()? agora})
     : _agora = agora ?? DateTime.now;
 

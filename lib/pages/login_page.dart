@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_vethome/pages/cadastro_page.dart';
+import 'package:flutter_vethome/pages/cadastro_credenciais_page.dart';
+import 'package:flutter_vethome/services/autenticacao_supabase.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
+import 'package:flutter_vethome/repositories/veterinaria_repository.dart';
+import 'package:flutter_vethome/pages_veterinaria/menu_veterinaria_page.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset_shadow;
@@ -9,9 +14,20 @@ import 'menu_page.dart';
 import 'package:flutter_vethome/widgets/circulo_clicavel.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.usuarioRepository});
+  const LoginPage({
+    super.key,
+    this.usuarioRepository,
+    this.veterinariaRepository,
+    this.autenticacao,
+    this.entradaOnlineBuilder,
+    this.configurarPersistencia,
+  }) : assert((autenticacao == null) == (entradaOnlineBuilder == null));
 
   final UsuarioRepository? usuarioRepository;
+  final VeterinariaRepository? veterinariaRepository;
+  final AutenticacaoSupabase? autenticacao;
+  final WidgetBuilder? entradaOnlineBuilder;
+  final Future<void> Function(bool)? configurarPersistencia;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -26,6 +42,7 @@ class _LoginPageState extends State<LoginPage> {
 
   bool esconderSenha = true;
   bool lembrarDeMim = false;
+  bool _entrando = false;
 
   @override
   void dispose() {
@@ -40,11 +57,58 @@ class _LoginPageState extends State<LoginPage> {
     ).showSnackBar(SnackBar(content: Text(mensagem)));
   }
 
-  void entrar() {
+  Future<void> entrar() async {
+    if (_entrando) return;
     final email = _emailController.text.trim();
     final senha = _senhaController.text;
     if (email.isEmpty || senha.isEmpty) {
       mostrarMensagem('Informe seu e-mail e sua senha.');
+      return;
+    }
+
+    final autenticacao = widget.autenticacao;
+    if (autenticacao != null) {
+      setState(() => _entrando = true);
+      try {
+        await widget.configurarPersistencia?.call(lembrarDeMim);
+        await autenticacao.entrar(email, senha);
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: widget.entradaOnlineBuilder!),
+        );
+      } on AuthException catch (error) {
+        if (mounted) {
+          mostrarMensagem(error.code == 'email_not_confirmed'
+              ? 'Confirme seu e-mail antes de entrar.'
+              : 'Não foi possível entrar. Verifique o e-mail e a senha.');
+        }
+      } catch (_) {
+        if (mounted) mostrarMensagem('Não foi possível conectar. Tente novamente.');
+      } finally {
+        if (mounted) setState(() => _entrando = false);
+      }
+      return;
+    }
+
+    final veterinarias =
+        widget.veterinariaRepository ?? InMemoryVeterinariaRepository.instance;
+    if (veterinarias != null && veterinarias.correspondeEmail(email)) {
+      final veterinaria = veterinarias.autenticar(email, senha);
+      if (veterinaria == null) {
+        mostrarMensagem('E-mail ou senha inválidos.');
+        return;
+      }
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MenuVeterinariaPage(
+            veterinariaId: veterinaria.id,
+            veterinariaRepository: veterinarias,
+            usuarioRepository: _repository,
+          ),
+        ),
+      );
       return;
     }
 
@@ -69,8 +133,9 @@ class _LoginPageState extends State<LoginPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            InformacoesCadastroPage(usuarioRepository: _repository),
+        builder: (context) => widget.autenticacao == null
+            ? InformacoesCadastroPage(usuarioRepository: _repository)
+            : CadastroCredenciaisPage(autenticacao: widget.autenticacao!),
       ),
     );
   }

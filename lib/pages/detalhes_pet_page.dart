@@ -148,8 +148,11 @@ class _DetalhesPetPageState extends State<DetalhesPetPage>
           widget.pet.id != id) {
         throw StateError('Não foi possível encontrar o pet selecionado.');
       }
+      if (atual.versao != editado.versao) {
+        throw StateError('Os dados do pet mudaram. Abra os detalhes novamente.');
+      }
 
-      widget.petRepository.save(
+      await widget.petRepository.salvarPersistido(
         atual.copyWith(
           nome: editado.nome,
           genero: editado.genero,
@@ -158,6 +161,7 @@ class _DetalhesPetPageState extends State<DetalhesPetPage>
           raca: editado.raca,
         ),
       );
+      if (!mounted) return;
       widget.onPetAtualizado();
     } catch (error) {
       if (!mounted) return;
@@ -179,7 +183,7 @@ class _DetalhesPetPageState extends State<DetalhesPetPage>
     )) {
       throw StateError('Não é possível excluir um pet com agendamentos ativos.');
     }
-    widget.petRepository.delete(id, widget.usuarioId);
+    await widget.petRepository.excluirPersistido(id, widget.usuarioId);
   }
 
   @override

@@ -1,17 +1,18 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset;
 import 'package:flutter_vethome/models/agendamento.dart';
 import 'package:flutter_vethome/models/pet.dart';
 import 'package:flutter_vethome/pages/servicos_page.dart';
 import 'package:flutter_vethome/repositories/agendamento_repository.dart';
 import 'package:flutter_vethome/repositories/pet_repository.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
+import 'package:flutter_vethome/services/fuso_horario.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:flutter_vethome/widgets/barra_rolagem.dart';
 import 'package:flutter_vethome/widgets/calendario.dart';
 import 'package:flutter_vethome/widgets/detalhes_agendamento_dialog.dart';
+import 'package:flutter_vethome/widgets/item_agendamento.dart';
 import 'package:flutter_vethome/widgets/pet_card.dart';
 import 'package:flutter_vethome/widgets/seletor_horario.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -95,7 +96,7 @@ class _AgendamentoPage extends State<AgendamentoPage> with WidgetsBindingObserve
   }
 
   Future<void> _agendarConsulta() async {
-    if (_dataSelecionada.isBefore(DateUtils.dateOnly(DateTime.now()))) {
+    if (_dataSelecionada.isBefore(hojeSaoPaulo())) {
       _mostrarMensagem('Selecione uma data válida para a consulta.');
       return;
     }
@@ -200,7 +201,7 @@ class _AgendamentoPage extends State<AgendamentoPage> with WidgetsBindingObserve
   @override
   void initState() {
     super.initState();
-    final hoje = DateUtils.dateOnly(DateTime.now());
+    final hoje = hojeSaoPaulo();
     _dataSelecionada = hoje;
     WidgetsBinding.instance.addObserver(this);
     widget.atualizacaoAgendamentos?.addListener(_atualizarAgendamentos);
@@ -247,9 +248,6 @@ class _AgendamentoPage extends State<AgendamentoPage> with WidgetsBindingObserve
         final alturaCalendario = math
             .min(compacto ? 380.0 : 500.0, constraints.maxHeight * 0.68)
             .toDouble();
-        final double larguraTotalListaAgendamentos = compacto ? 350 : 450;
-        final double larguraListaAgendamentos = compacto ? 100 : 150;
-        final double alturaListaAgendamentos = compacto ? 65 : 65;
         return Column(
           children: [
             CalendarioAgendamento(
@@ -269,102 +267,12 @@ class _AgendamentoPage extends State<AgendamentoPage> with WidgetsBindingObserve
                 key: const ValueKey('lista-agendamentos'),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 itemCount: _agendamentos.length,
-                separatorBuilder: (context, index) => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 9),
-                  child: Center(
-                    child: SizedBox(
-                      width: 350,
-                      height: 9,
-                      child: CustomPaint(
-                        key: ValueKey('separador-agendamentos'),
-                        painter: _SeparadorAgendamentoPainter(),
-                      ),
-                    ),
-                  ),
+                separatorBuilder: (context, index) => const SeparadorAgendamento(),
+                itemBuilder: (context, index) => ItemAgendamento(
+                  agendamento: _agendamentos[index],
+                  compacto: compacto,
+                  onTap: () => _abrirAgendamento(_agendamentos[index]),
                 ),
-                itemBuilder: (context, index) {
-                  final agendamento = _agendamentos[index];
-                  final data = agendamento.data;
-                  final dataFormatada =
-                      '${data.day.toString().padLeft(2, '0')}/'
-                      '${data.month.toString().padLeft(2, '0')}/${data.year}';
-                  final servico = agendamento.servicos.isEmpty
-                      ? 'Serviço não informado'
-                      : agendamento.servicos.first.nome;
-                      
-                  return Center(
-                    child: InkWell(
-                      onTap: () => _abrirAgendamento(agendamento),
-                      borderRadius: BorderRadius.circular(14),
-                      child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: larguraTotalListaAgendamentos, maxHeight: alturaListaAgendamentos),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: larguraListaAgendamentos,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                FittedBox(
-                                  alignment: Alignment.centerLeft,
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    dataFormatada,
-                                    style: GoogleFonts.montserratAlternates(
-                                      color: VetCores.marrom,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  agendamento.horario,
-                                  style: GoogleFonts.montserratAlternates(
-                                    color: VetCores.marrom,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 42),
-                              alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              decoration: inset.BoxDecoration(
-                                color: VetCores.rosaEscuro,
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: const [
-                                  inset.BoxShadow(
-                                    color: VetCores.sombra,
-                                    blurRadius: 3,
-                                    offset: Offset(2, 3),
-                                    inset: true,
-                                  ),
-                                ],
-                              ),
-                              child: Text(
-                                servico,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.montserratAlternates(
-                                  color: VetCores.branco,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    )
-                  );
-                },
                 ),
               ),
             ),
@@ -403,24 +311,6 @@ class _AgendamentoPage extends State<AgendamentoPage> with WidgetsBindingObserve
       },
     );
   }
-}
-
-class _SeparadorAgendamentoPainter extends CustomPainter {
-  const _SeparadorAgendamentoPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = VetCores.marrom;
-    final centro = size.height / 2;
-    canvas.drawCircle(Offset(2, centro), 2, paint);
-    canvas.drawCircle(Offset(size.width - 2, centro), 2, paint);
-    for (double x = 7; x < size.width - 5; x += 3) {
-      canvas.drawCircle(Offset(x, centro), 0.6, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SeparadorAgendamentoPainter oldDelegate) => false;
 }
 
 class _SeletorPet extends StatelessWidget {

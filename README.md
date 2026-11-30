@@ -1,49 +1,76 @@
-# flutter_vethome
+# VetHome
 
-A new Flutter project.
+Aplicativo Flutter para gerenciar pets, vacinações, agendamentos e conversas
+entre usuários e veterinárias. Os dados das contas conectadas são armazenados
+no Supabase; o estado em memória é usado para apresentação e testes, não como
+armazenamento permanente.
 
-## Contas e pets
+## Preparação do Supabase
 
-O acesso utiliza e-mail e senha. Cada pet cadastrado pertence ao usuário
-conectado e aparece apenas em seu menu e na seleção de agendamento.
-Ao tocar no card do pet, é possível abrir seu perfil e escolher uma foto.
-Em "Detalhes", são exibidos os dados do pet e o histórico de atendimentos
-ativos e concluídos; somente a lista de atendimentos rola.
-Em "Nova Consulta", o pet do perfil já fica selecionado; data, horário e
-serviços são escolhidos antes da confirmação do agendamento.
-Em "Vacinações", é possível organizar as vacinas do pet e informar,
-opcionalmente, a data de aplicação. A próxima data deve ser informada conforme
-orientação veterinária; não é calculada automaticamente. Agendamentos ativos
-da mesma vacina têm prioridade na exibição da próxima data e atendimentos
-concluídos atualizam a data aplicada. Sem próxima data, uma vacina aplicada
-aparece como "Aplicada", pois não é possível determinar se está em dia.
-Excluir uma vacina da lista não altera os agendamentos.
-O perfil lista os agendamentos ativos do pet. Eles passam a concluídos uma
-hora após o horário marcado, conforme o relógio do aparelho; os status são
-atualizados ao consultar os agendamentos.
-Um pet só pode ser excluído sem agendamentos ativos; seus atendimentos e nome
-permanecem no histórico, enquanto os dados estiverem em memória.
-Os dados são mantidos em memória e são perdidos ao reiniciar o aplicativo.
+Em um projeto novo, execute primeiro no SQL Editor
+[`20261130000000_estrutura_inicial.sql`](supabase/migrations/20261130000000_estrutura_inicial.sql).
+Se ela já foi aplicada, **não a execute novamente**. Em seguida, aplique as
+migrações ainda pendentes, uma vez cada, nesta ordem:
 
-Os horários que já começaram ficam indisponíveis para novos agendamentos,
-conforme o relógio do aparelho. Reservas ainda não são compartilhadas entre
-aparelhos.
-Na lista de agendamentos, toque em um atendimento para consultar seus dados
-ou cancelá-lo. O cancelamento é permitido somente antes do instante de 30
-minutos anteriores ao início; agendamentos cancelados permanecem no histórico.
-Antes de confirmar uma reserva, o aplicativo informa o prazo ou avisa que
-ela não poderá ser cancelada.
+1. [`20261130010000_leitura_mensagens.sql`](supabase/migrations/20261130010000_leitura_mensagens.sql)
+2. [`20261130020000_versoes_perfis.sql`](supabase/migrations/20261130020000_versoes_perfis.sql)
+3. [`20261130030000_fotos_privadas.sql`](supabase/migrations/20261130030000_fotos_privadas.sql)
 
-## Getting Started
+Ative a confirmação de e-mail no Supabase Auth e configure o envio dos e-mails
+de confirmação e as URLs de redirecionamento para o ambiente utilizado. O
+usuário informa e-mail e senha, confirma o e-mail e depois entra para completar
+seu perfil.
 
-This project is a starting point for a Flutter application.
+Para autorizar uma veterinária, crie uma conta separada no Supabase Auth,
+confirme seu e-mail e adicione manualmente uma linha em `public.veterinarias`
+com o UUID dessa conta e seu nome, usando o painel administrativo. Depois,
+ela pode entrar pela mesma tela de login. Nunca coloque chave `service_role`
+ou senha administrativa no aplicativo.
 
-A few resources to get you started if this is your first Flutter project:
+## Executar
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Copie `supabase.local.example.json` para `supabase.local.json` e preencha com
+a URL do projeto e sua chave publicável (ou chave `anon` legada). O arquivo
+local é ignorado pelo Git; não compartilhe credenciais no código nem no chat.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```shell
+flutter run --dart-define-from-file=supabase.local.json
+```
+
+Reinicie o aplicativo para alterar os parâmetros. Sem a configuração ele
+mostra uma mensagem de erro e não inicia em modo de demonstração.
+
+## Funcionamento
+
+- Pets, perfis, endereços, vacinas, agendamentos e mensagens são persistidos no
+  banco. Fotos JPEG, PNG ou WebP de até 5 MB ficam em um bucket privado, com
+  acesso conforme as políticas do Storage.
+- A sessão pode ser mantida no dispositivo quando o usuário escolhe
+  "Lembrar de mim". Sem essa opção, não é persistida para a próxima execução.
+- Na lista de vacinação, a próxima data é informada conforme orientação
+  veterinária; não é calculada automaticamente. Um agendamento ativo da
+  mesma vacina tem prioridade na exibição e um atendimento concluído atualiza
+  a data aplicada. Excluir uma vacina não altera agendamentos.
+- Agendamentos usam o fuso `America/Sao_Paulo`. O cancelamento é permitido
+  somente antes dos 30 minutos anteriores ao início; agendamentos cancelados
+  permanecem no histórico. Atendimentos passam a concluídos uma hora após o
+  início quando consultados. Um pet com agendamento ativo não pode ser
+  excluído; seu nome e atendimentos permanecem no histórico.
+- O chat consulta mensagens a cada cinco segundos enquanto aberto e marca
+  somente as mensagens exibidas como lidas. A veterinária vê conversas
+  iniciadas pelos usuários e sua agenda é atualizada periodicamente.
+
+## Verificação
+
+```shell
+flutter analyze
+flutter test
+python test\supabase_schema_test.py
+```
+
+O teste SQL requer as dependências em `test/requirements-supabase.txt` e um
+PostgreSQL temporário. Ele simula autenticação e Storage, portanto não
+substitui testes no projeto Supabase real. Antes do lançamento, valide com
+contas reais de usuário e veterinária em dispositivos diferentes, incluindo
+confirmação de e-mail, fotos, exclusões, agendamento e chat; revise também a
+configuração de produção, segurança, privacidade e distribuição do aplicativo.
