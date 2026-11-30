@@ -155,6 +155,73 @@ void main() {
     expect(find.text('Ana Souza'), findsOneWidget);
   });
 
+  testWidgets('online registration shows loading screen before destination', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = InMemoryUsuarioRepository();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: InformacoesCadastroPage(
+          usuarioRepository: repository,
+          cepLookupService: _FakeCepLookupService(),
+          emailAutenticado: 'ana@example.test',
+          destinoOnlineBuilder: (_) => const Scaffold(
+            body: Center(child: Text('Menu conectado')),
+          ),
+        ),
+      ),
+    );
+
+    Future<void> preencherCampo(int index, String valor) async {
+      final campo = find.byType(TextField).at(index);
+      await tester.ensureVisible(campo);
+      await tester.enterText(campo, valor);
+    }
+
+    await preencherCampo(0, 'Ana Souza');
+    final campoData = find.byType(TextField).at(1);
+    await tester.ensureVisible(campoData);
+    await tester.tap(campoData);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    final campoGenero = find.byType(TextField).at(2);
+    await tester.ensureVisible(campoGenero);
+    await tester.tap(campoGenero);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Feminino'));
+    await tester.pumpAndSettle();
+
+    await preencherCampo(3, '52998224725');
+    await preencherCampo(4, '11987654321');
+    await preencherCampo(5, '11987654321');
+    await preencherCampo(6, '01001000');
+    await tester.pumpAndSettle();
+    await preencherCampo(8, '42');
+    await preencherCampo(10, 'Apto 2');
+    expect(find.text('E-mail'), findsNothing);
+    expect(find.text('Senha'), findsNothing);
+
+    final botaoCadastrar = find.text('Cadastrar');
+    await tester.ensureVisible(botaoCadastrar);
+    await tester.tap(botaoCadastrar);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(repository.findByEmail('ana@example.test'), isNotNull);
+    expect(find.text('Cadastro realizado!'), findsOneWidget);
+    expect(find.text('Menu conectado'), findsNothing);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Menu conectado'), findsOneWidget);
+  });
+
   for (final caso in ['rua', 'cidade', 'inexistente', 'sem rua', 'falha']) {
     testWidgets('não cadastra quando a confirmação do CEP falha: $caso', (
       tester,

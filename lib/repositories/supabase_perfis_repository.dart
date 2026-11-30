@@ -170,12 +170,27 @@ class SupabaseUsuarioRepository extends UsuarioRepository {
     );
     if (erros.isNotEmpty) throw ArgumentError(erros.values.join('; '));
     final valores = _paraBanco(usuario, id);
-    final row = usuario.id == null
-        ? await client.from('usuarios').insert(valores).select().single()
-        : await _alteracaoVersionada(
+    late final Map<String, dynamic> row;
+    if (usuario.id == null) {
+      try {
+        row = await client.from('usuarios').insert(valores).select().single();
+      } on Exception catch (error, stackTrace) {
+        final existente = await client
+            .from('usuarios')
+            .select()
+            .eq('id', id)
+            .maybeSingle();
+        if (existente == null) {
+          Error.throwWithStackTrace(error, stackTrace);
+        }
+        row = existente;
+      }
+    } else {
+      row = await _alteracaoVersionada(
             client.from('usuarios').update(valores..remove('id'))
                 .eq('id', id).eq('versao', usuario.versao).select().single(),
           );
+    }
     _versaoAtualizacao++;
     _usuarios[id] = _doBanco(row, email);
   }

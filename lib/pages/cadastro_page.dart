@@ -18,14 +18,14 @@ class InformacoesCadastroPage extends StatefulWidget {
     this.usuarioRepository,
     this.cepLookupService,
     this.emailAutenticado,
-    this.onCadastroOnlineConcluido,
+    this.destinoOnlineBuilder,
     this.onSairOnline,
-  }) : assert((emailAutenticado == null) == (onCadastroOnlineConcluido == null));
+  }) : assert((emailAutenticado == null) == (destinoOnlineBuilder == null));
 
   final UsuarioRepository? usuarioRepository;
   final CepLookupService? cepLookupService;
   final String? emailAutenticado;
-  final VoidCallback? onCadastroOnlineConcluido;
+  final WidgetBuilder? destinoOnlineBuilder;
   final Future<void> Function()? onSairOnline;
 
   @override
@@ -342,7 +342,16 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
       await _repository.salvarPersistido(usuario, senha: online ? null : senha);
       if (!mounted) return;
       if (online) {
-        widget.onCadastroOnlineConcluido?.call();
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute<void>(
+            builder: (context) => Carregamento(
+              titulo: 'Cadastro realizado!',
+              mensagem: 'Seus dados foram salvos com sucesso.',
+              destinoBuilder: widget.destinoOnlineBuilder!,
+            ),
+          ),
+        );
         return;
       }
       final usuarioSalvo = _repository.findByEmail(usuario.email);
@@ -368,7 +377,11 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
       if (mounted) _mostrarMensagem(error.message.toString());
     } on PostgrestException catch (error) {
       if (mounted) {
-        _mostrarMensagem(error.code == '23505'
+        final detalhes = error.details;
+        final cpfDuplicado = error.code == '23505' &&
+            (error.message.contains('usuarios_cpf_unico') ||
+                (detalhes is String && detalhes.contains('Key (cpf)')));
+        _mostrarMensagem(cpfDuplicado
             ? 'Este CPF já está cadastrado.'
             : 'Não foi possível salvar o cadastro. Tente novamente.');
       }

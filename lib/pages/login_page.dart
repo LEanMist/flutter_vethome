@@ -84,7 +84,9 @@ class _LoginPageState extends State<LoginPage> {
               : 'Não foi possível entrar. Verifique o e-mail e a senha.');
         }
       } catch (_) {
-        if (mounted) mostrarMensagem('Não foi possível conectar. Tente novamente.');
+        if (mounted) {
+          mostrarMensagem('Não foi possível conectar. Tente novamente.');
+        }
       } finally {
         if (mounted) setState(() => _entrando = false);
       }
@@ -135,7 +137,10 @@ class _LoginPageState extends State<LoginPage> {
       MaterialPageRoute(
         builder: (context) => widget.autenticacao == null
             ? InformacoesCadastroPage(usuarioRepository: _repository)
-            : CadastroCredenciaisPage(autenticacao: widget.autenticacao!),
+            : CadastroCredenciaisPage(
+                autenticacao: widget.autenticacao!,
+                entradaOnlineBuilder: widget.entradaOnlineBuilder!,
+              ),
       ),
     );
   }

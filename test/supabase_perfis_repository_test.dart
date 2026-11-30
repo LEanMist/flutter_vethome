@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_vethome/models/usuario.dart';
 import 'package:flutter_vethome/models/vacina.dart';
 import 'package:flutter_vethome/repositories/supabase_perfis_repository.dart';
 import 'package:flutter_vethome/services/perfil_foto_service.dart';
@@ -92,6 +93,73 @@ Future<SupabaseClient> _cliente(
 }
 
 void main() {
+  test('recupera perfil já inserido após falha na resposta do cadastro', () async {
+    final requisicoes = <http.Request>[];
+    final client = await _cliente((request) {
+      requisicoes.add(request);
+      if (request.method == 'POST') {
+        return _json(request, {
+          'code': 'XX000',
+          'message': 'Falha ao receber a resposta do cadastro.',
+        }, status: 500);
+      }
+      return _json(request, _usuarioRow());
+    });
+    addTearDown(client.dispose);
+
+    final repo = SupabaseUsuarioRepository(client);
+    await repo.salvarPersistido(Usuario(
+      nome: 'Ana',
+      dataNascimento: DateTime(1990, 5, 20),
+      genero: GeneroUsuario.feminino,
+      cpf: '529.982.247-25',
+      telefone: '11999999999',
+      cep: '01001000',
+      endereco: 'Rua',
+      numero: '1',
+      complemento: '',
+      cidade: 'São Paulo',
+      email: 'ana@example.test',
+    ));
+
+    expect(requisicoes.map((request) => request.method), ['POST', 'GET']);
+    expect(repo.findById(_usuarioId)?.nome, 'Ana');
+  });
+
+  test('não trata conflito de CPF de outra conta como cadastro concluído', () async {
+    final client = await _cliente((request) {
+      if (request.method == 'POST') {
+        return _json(request, {
+          'code': '23505',
+          'message':
+              'duplicate key value violates unique constraint "usuarios_cpf_unico"',
+          'details': 'Key (cpf)=(52998224725) already exists.',
+        }, status: 409);
+      }
+      return _json(request, []);
+    });
+    addTearDown(client.dispose);
+
+    final repo = SupabaseUsuarioRepository(client);
+    await expectLater(
+      repo.salvarPersistido(Usuario(
+        nome: 'Ana',
+        dataNascimento: DateTime(1990, 5, 20),
+        genero: GeneroUsuario.feminino,
+        cpf: '529.982.247-25',
+        telefone: '11999999999',
+        cep: '01001000',
+        endereco: 'Rua',
+        numero: '1',
+        complemento: '',
+        cidade: 'São Paulo',
+        email: 'ana@example.test',
+      )),
+      throwsA(isA<PostgrestException>()),
+    );
+    expect(repo.findById(_usuarioId), isNull);
+  });
+
   test('perfil é lido e atualização concorrente não substitui o estado confirmado', () async {
     var falhar = false;
     final requisicoes = <http.Request>[];

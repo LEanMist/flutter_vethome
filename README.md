@@ -16,10 +16,19 @@ migrações ainda pendentes, uma vez cada, nesta ordem:
 2. [`20261130020000_versoes_perfis.sql`](supabase/migrations/20261130020000_versoes_perfis.sql)
 3. [`20261130030000_fotos_privadas.sql`](supabase/migrations/20261130030000_fotos_privadas.sql)
 
-Ative a confirmação de e-mail no Supabase Auth e configure o envio dos e-mails
-de confirmação e as URLs de redirecionamento para o ambiente utilizado. O
-usuário informa e-mail e senha, confirma o e-mail e depois entra para completar
-seu perfil.
+Ative a confirmação de e-mail no Supabase Auth. Em **Authentication >
+Email Templates > Confirm signup**, configure o conteúdo para exibir o token
+`{{ .Token }}`. Por exemplo, substitua o conteúdo padrão que contém
+`{{ .ConfirmationURL }}` por:
+
+```html
+<h2>Confirme seu cadastro</h2>
+<p>Digite no aplicativo este código de confirmação:</p>
+<p><strong>{{ .Token }}</strong></p>
+```
+
+Salve o template. O usuário informa e-mail e senha, digita o código recebido
+no aplicativo e segue diretamente para completar seu perfil.
 
 Para autorizar uma veterinária, crie uma conta separada no Supabase Auth,
 confirme seu e-mail e adicione manualmente uma linha em `public.veterinarias`

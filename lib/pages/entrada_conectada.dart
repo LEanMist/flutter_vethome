@@ -193,7 +193,10 @@ class _EntradaConectadaState extends State<EntradaConectada> {
           return InformacoesCadastroPage(
             usuarioRepository: dados.usuario,
             emailAutenticado: conta.email,
-            onCadastroOnlineConcluido: () => setState(() => _dados = _carregar()),
+            destinoOnlineBuilder: (_) => EntradaConectada(
+              autenticacao: widget.autenticacao,
+              storage: widget.storage,
+            ),
             onSairOnline: _sairDoCadastro,
           );
         case TipoContaSupabase.usuario:

@@ -23,6 +23,26 @@ class AutenticacaoSupabase {
     }
   }
 
+  Future<void> confirmarCodigoCadastro(String email, String codigo) async {
+    final resultado = await client.auth.verifyOTP(
+      email: email.trim().toLowerCase(),
+      token: codigo.trim(),
+      type: OtpType.signup,
+    );
+    if (resultado.session == null ||
+        resultado.user == null ||
+        resultado.user!.emailConfirmedAt == null) {
+      throw StateError('Não foi possível confirmar o e-mail.');
+    }
+  }
+
+  Future<void> reenviarCodigoCadastro(String email) async {
+    await client.auth.resend(
+      email: email.trim().toLowerCase(),
+      type: OtpType.signup,
+    );
+  }
+
   Future<TipoContaSupabase> entrar(String email, String senha) async {
     final resultado = await client.auth.signInWithPassword(
       email: email.trim().toLowerCase(),

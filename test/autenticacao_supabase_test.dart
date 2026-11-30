@@ -59,6 +59,42 @@ void main() {
     expect(client.auth.currentSession, isNull);
   });
 
+  test('confirma o cadastro com o token de e-mail', () async {
+    late Map<String, dynamic> body;
+    final client = _client((request) {
+      expect(request.url.path, '/auth/v1/verify');
+      body = jsonDecode(request.body) as Map<String, dynamic>;
+      return _json(request, _session());
+    });
+    addTearDown(client.dispose);
+
+    await AutenticacaoSupabase(
+      client,
+    ).confirmarCodigoCadastro(' USER@example.test ', '123456');
+
+    expect(body['email'], 'user@example.test');
+    expect(body['token'], '123456');
+    expect(body['type'], 'signup');
+    expect(client.auth.currentUser?.emailConfirmedAt, isNotNull);
+  });
+
+  test('reenviar código solicita uma confirmação de cadastro', () async {
+    late Map<String, dynamic> body;
+    final client = _client((request) {
+      expect(request.url.path, '/auth/v1/resend');
+      body = jsonDecode(request.body) as Map<String, dynamic>;
+      return _json(request, {});
+    });
+    addTearDown(client.dispose);
+
+    await AutenticacaoSupabase(
+      client,
+    ).reenviarCodigoCadastro(' USER@example.test ');
+
+    expect(body['email'], 'user@example.test');
+    expect(body['type'], 'signup');
+  });
+
   test(
     'erro ao consultar permissões não se torna cadastro incompleto',
     () async {
