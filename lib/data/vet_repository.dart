@@ -101,12 +101,22 @@ class VetRepository {
   static Uint8List? get clientPhotoBytes => Session.clientPhotoBytes;
   static set clientPhotoBytes(Uint8List? value) =>
       Session.clientPhotoBytes = value;
+  static Uint8List? get clientPhotoBytes => Session.clientPhotoBytes;
+  static set clientPhotoBytes(Uint8List? value) =>
+      Session.clientPhotoBytes = value;
 
   static List<SavedAddress> get addresses => Session.addresses;
 
   // Pets: a fonte única é [PetRepository].
   static List<PetModel> get pets => PetRepository.pets;
 
+  static String? get selectedPetId => PetRepository.selectedPetId;
+  static set selectedPetId(String? value) =>
+      PetRepository.selectedPetId = value;
+
+  static PetModel? petById(String id) => PetRepository.petById(id);
+
+  static PetModel? get selectedPet => PetRepository.selectedPet;
   static String? get selectedPetId => PetRepository.selectedPetId;
   static set selectedPetId(String? value) =>
       PetRepository.selectedPetId = value;
@@ -139,8 +149,12 @@ class VetRepository {
   /// Esta demonstração mantém um único perfil local por instalação.
   static bool hasDifferentLocalClientEmail(String? email) =>
       Session.hasDifferentLocalClientEmail(email);
+  static bool hasDifferentLocalClientEmail(String? email) =>
+      Session.hasDifferentLocalClientEmail(email);
 
   /// Detecta uma tentativa de trocar o perfil sem fornecer o e-mail salvo.
+  static bool hasLocalClientIdentityConflict({String? email, String? name}) =>
+      Session.hasLocalClientIdentityConflict(email: email, name: name);
   static bool hasLocalClientIdentityConflict({String? email, String? name}) =>
       Session.hasLocalClientIdentityConflict(email: email, name: name);
 
@@ -188,6 +202,9 @@ class VetRepository {
       clientAddress = address.summary;
     }
     final birth = values['client.Data de Nascimento'];
+    if (birth != null) {
+      clientBirthDate = parseFlexibleDate(birth) ?? clientBirthDate;
+    }
     if (birth != null) {
       clientBirthDate = parseFlexibleDate(birth) ?? clientBirthDate;
     }
@@ -248,6 +265,7 @@ class VetRepository {
   }
 
   static List<Agendamento> realAppointments(String petId) =>
+      AgendamentoRepository.reais(petId);
       AgendamentoRepository.reais(petId);
 
   static void _checkPhoto(
@@ -358,6 +376,8 @@ class VetRepository {
     pets.removeWhere((item) => item.id == pet.id);
     AgendamentoRepository.removeDoPet(pet.id);
     VacinaRepository.removeDoPet(pet.id);
+    AgendamentoRepository.removeDoPet(pet.id);
+    VacinaRepository.removeDoPet(pet.id);
     selectedPetId = selectedId == pet.id ? pets.firstOrNull?.id : selectedId;
     try {
       _save();
@@ -369,6 +389,7 @@ class VetRepository {
 
   static void addAgendamento(String petId, Agendamento agendamento) {
     _ensurePersistenceWritable();
+    AgendamentoRepository.adicionar(petId, agendamento);
     AgendamentoRepository.adicionar(petId, agendamento);
     _save();
   }
@@ -386,11 +407,18 @@ class VetRepository {
     start: start,
     end: end,
   );
+  }) => AgendamentoRepository.temConflito(
+    petId: petId,
+    veterinarian: veterinarian,
+    start: start,
+    end: end,
+  );
 
   /// Remove somente a mesma consulta salva; eventos de demonstração ficam fora
   /// da lista do repositório.
   static bool removeAgendamento(String petId, Agendamento agendamento) {
     _ensurePersistenceWritable();
+    if (!AgendamentoRepository.remover(petId, agendamento)) return false;
     if (!AgendamentoRepository.remover(petId, agendamento)) return false;
     _save();
     return true;
@@ -401,12 +429,19 @@ class VetRepository {
 
   static List<Agendamento> agendamentos(String petId) =>
       AgendamentoRepository.listar(petId);
+  static List<Consulta> consultas(String petId) =>
+      AgendamentoRepository.consultas(petId);
+
+  static List<Agendamento> agendamentos(String petId) =>
+      AgendamentoRepository.listar(petId);
 
   static List<Vacina> realVaccines(String petId) =>
+      VacinaRepository.reais(petId);
       VacinaRepository.reais(petId);
 
   static void saveVaccine(String petId, Vacina vaccine) {
     _ensurePersistenceWritable();
+    VacinaRepository.salvar(petId, vaccine);
     VacinaRepository.salvar(petId, vaccine);
     _save();
   }
@@ -414,10 +449,12 @@ class VetRepository {
   static void removeVaccine(String petId, String vaccineId) {
     _ensurePersistenceWritable();
     VacinaRepository.remover(petId, vaccineId);
+    VacinaRepository.remover(petId, vaccineId);
     _save();
   }
 
   static bool usesDemoVaccines(String petId) =>
+      VacinaRepository.usaDemonstracao(petId);
       VacinaRepository.usaDemonstracao(petId);
 
   static List<Vacina> vacinas(String petId) => VacinaRepository.listar(petId);
