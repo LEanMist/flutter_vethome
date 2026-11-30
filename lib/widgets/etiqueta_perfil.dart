@@ -89,6 +89,7 @@ class EtiquetaPerfil extends StatelessWidget {
                         size: 100,
                         color: VetCores.marrom50,
                         strokeWidth: 3.2,
+                        linhas: 20,
                         child: Padding(
                           padding: const EdgeInsets.all(11),
                           child: ClipOval(

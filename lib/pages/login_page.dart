@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_vethome/pages/cadastro_page.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
+import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset_shadow;
 import 'menu_page.dart';
@@ -76,538 +78,502 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAD3D5),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFFAD3D5),
-        foregroundColor: const Color(0xFF68442E),
-        title: Text(
-          'Login',
-          style: GoogleFonts.comfortaa(
-            color: const Color(0xFF68442E),
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final bool compacto =
-                constraints.maxWidth < 500 || constraints.maxHeight < 700;
-            final double espacamentoInicial = compacto ? 25.0 : 100.0;
-            final double tamanhoLogo = compacto ? 125.0 : 130.0;
-            final double espacamentoCampos = compacto ? 10.0 : 20.0;
-            final double alturaBotao = compacto ? 56.0 : 70.0;
-            final double larguraBotao = compacto ? 250.0 : 400.0;
-            final double fonteBotao = compacto ? 15.0 : 18.0;
-            final double deslocamentoForma = compacto ? 25.0 : 24.0;
-            final double alturacampos = compacto ? 40.0 : 60.0;
-            final double larguraCampos = compacto ? 220.0 : 270.0;
+      backgroundColor: VetCores.rosaFundo,
+      body: LayoutBuilder(
+      builder: (context, constraints) {
+        final bool compacto =
+            constraints.maxWidth < 500 || constraints.maxHeight < 700;
+        final double tamanhoLogo = compacto ? 125.0 : 130.0;
+        final double espacamentoCampos = compacto ? 10.0 : 20.0;
+        final double alturaBotao = compacto ? 56.0 : 70.0;
+        final double larguraBotao = compacto ? 250.0 : 400.0;
+        final double fonteBotao = compacto ? 15.0 : 18.0;
+        final double deslocamentoForma = compacto ? 25.0 : 24.0;
+        final double alturacampos = compacto ? 40.0 : 60.0;
+        final double larguraCampos = compacto ? 220.0 : 270.0;
 
-            return Padding(
-              padding: EdgeInsets.symmetric(horizontal: compacto ? 18 : 24),
+        return SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620,),
               child: Column(
                 children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: Column(
-                      children: [
-                        SizedBox(height: espacamentoInicial),
-                        SizedBox(
-                          width: double.infinity,
-                          child: Stack(
-                            clipBehavior: Clip.none,
+                  SizedBox(
+                    height: MediaQuery.paddingOf(context).top +
+                        (compacto ? 40 : 55),
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(
+                            child: Transform.translate(
+                              offset: Offset(0, deslocamentoForma),
+                              child: CustomPaint(
+                                painter: FormaLoginPainter(),
+                              ),
+                            ),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Positioned.fill(
-                                child: Transform.translate(
-                                  offset: Offset(0, deslocamentoForma),
-                                  child: CustomPaint(
-                                    painter: FormaLoginPainter(),
+                              SizedBox(
+                                height: compacto ? 200 : 300,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Positioned(
+                                      top: 0,
+                                      child: _pata(compacto ? 0.65 : 1.1),
+                                    ),
+                                    Positioned(
+                                      bottom: 1,
+                                      child: Container(
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                        ),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: Image.asset(
+                                          'assets/imagens/VetHome_logo_1.jpg',
+                                          width: tamanhoLogo,
+                                          fit: BoxFit.contain,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              SizedBox(height: compacto ? 2 : 26),
+
+                              Center(
+                                child: SizedBox(
+                                  width: larguraCampos,
+                                  height: alturacampos,
+                                  child: Container(
+                                    decoration: inset_shadow.BoxDecoration(
+                                      color: VetCores.rosaEscuro25,
+                                      borderRadius: BorderRadius.all(Radius.circular(80),),
+                                      boxShadow: [
+                                        inset_shadow.BoxShadow(
+                                          color: VetCores.sombra,
+                                          blurRadius: 1,
+                                          offset: Offset(2, 2),
+                                          inset: true,
+                                        ),
+                                      ],   
+                                    ),
+                                    child: TextField(
+                                      controller: _emailController,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                                      ],
+                                      keyboardType:
+                                          TextInputType.emailAddress,
+                                      style:
+                                          GoogleFonts.montserratAlternates(
+                                            fontWeight: FontWeight.w500,
+                                            fontSize: compacto ? 14 : 16,
+                                          ),
+                                      decoration: InputDecoration(
+                                        filled: true,
+                                        fillColor: Colors.transparent,
+                                        hintText: 'E-mail',
+                                        hintStyle:
+                                            GoogleFonts.montserratAlternates(
+                                              fontWeight: FontWeight.w500,
+                                              fontSize: compacto ? 14 : 16,
+                                            ),
+                                        contentPadding:
+                                            EdgeInsets.symmetric(
+                                              vertical: compacto ? 10 : 20,
+                                              horizontal: 18,
+                                            ),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(80),
+                                          borderSide: BorderSide.none,
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(80),
+                                          borderSide: const BorderSide(
+                                            width: 1.5,
+                                            color: Color(0xFF68442E),
+                                          ),
+                                        ),
+                                        prefixIcon: Container(
+                                          margin: const EdgeInsets.only(
+                                            left: 1,
+                                            right: 8,
+                                          ),
+                                          width: compacto ? 17 : 54,
+                                          decoration: const BoxDecoration(
+                                            color: Color(0xFFFAD3D5),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            Icons.person,
+                                            color: Color(0xFF68442E),
+                                            size: compacto ? 25 : 40,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                              Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SizedBox(
-                                    height: compacto ? 200 : 300,
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        Positioned(
-                                          top: 0,
-                                          child: _pata(compacto ? 0.65 : 1.1),
+
+                              SizedBox(height: espacamentoCampos),
+
+                              Center(
+                                child: SizedBox(
+                                  width: larguraCampos,
+                                  height: alturacampos,
+                                  child: Container(
+                                    decoration: inset_shadow.BoxDecoration(
+                                      color: VetCores.rosaEscuro25,
+                                      borderRadius: BorderRadius.all(Radius.circular(80),),
+                                      boxShadow: [
+                                        inset_shadow.BoxShadow(
+                                          color: VetCores.sombra,
+                                          blurRadius: 1,
+                                          offset: Offset(2, 2),
+                                          inset: true,
                                         ),
-                                        Positioned(
-                                          bottom: 1,
-                                          child: Container(
-                                            decoration: const BoxDecoration(
-                                              shape: BoxShape.circle,
-                                            ),
-                                            clipBehavior: Clip.antiAlias,
-                                            child: Image.asset(
-                                              'assets/imagens/VetHome_logo_1.jpg',
-                                              width: tamanhoLogo,
-                                              fit: BoxFit.contain,
-                                            ),
-                                          ),
-                                        ),
+                                      ],   
+                                    ),
+                                    child: TextField(
+                                      controller: _senhaController,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.deny(RegExp(r'\s')),
                                       ],
-                                    ),
-                                  ),
-
-                                  SizedBox(height: compacto ? 2 : 26),
-
-                                  Center(
-                                    child: SizedBox(
-                                      width: larguraCampos,
-                                      height: alturacampos,
-                                      child: Container(
-                                        decoration:
-                                            const inset_shadow.BoxDecoration(
-                                              color: Color.fromRGBO(
-                                                192,
-                                                128,
-                                                129,
-                                                0.15,
-                                              ),
-                                              borderRadius: BorderRadius.all(
-                                                Radius.circular(80),
-                                              ),
-                                              boxShadow: [
-                                                inset_shadow.BoxShadow(
-                                                  color: Color.fromARGB(
-                                                    60,
-                                                    0,
-                                                    0,
-                                                    0,
-                                                  ),
-                                                  blurRadius: 10,
-                                                  offset: Offset(0, 3),
-                                                  inset: true,
-                                                ),
-                                              ],
-                                            ),
-                                        child: TextField(
-                                          controller: _emailController,
-                                          keyboardType:
-                                              TextInputType.emailAddress,
-                                          style:
-                                              GoogleFonts.montserratAlternates(
-                                                fontWeight: FontWeight.w500,
-                                                fontSize: compacto ? 14 : 16,
-                                              ),
-                                          decoration: InputDecoration(
-                                            filled: true,
-                                            fillColor: Colors.transparent,
-                                            hintText: 'E-mail',
-                                            hintStyle:
-                                                GoogleFonts.montserratAlternates(
-                                                  fontWeight: FontWeight.w500,
-                                                  fontSize: compacto ? 14 : 16,
-                                                ),
-
-                                            contentPadding:
-                                                EdgeInsets.symmetric(
-                                                  vertical: compacto ? 10 : 20,
-                                                  horizontal: 18,
-                                                ),
-                                            border: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(80),
-                                              borderSide: BorderSide.none,
-                                            ),
-                                            focusedBorder: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(80),
-                                              borderSide: const BorderSide(
-                                                width: 1.5,
-                                                color: Color(0xFF68442E),
-                                              ),
-                                            ),
-                                            prefixIcon: Container(
-                                              margin: const EdgeInsets.only(
-                                                left: 1,
-                                                right: 8,
-                                              ),
-                                              width: compacto ? 17 : 54,
-                                              decoration: const BoxDecoration(
-                                                color: Color(0xFFFAD3D5),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: Icon(
-                                                Icons.person,
-                                                color: Color(0xFF68442E),
-                                                size: compacto ? 25 : 40,
-                                              ),
-                                            ),
+                                      obscureText: esconderSenha,
+                                      style:
+                                          GoogleFonts.montserratAlternates(
+                                            fontWeight: FontWeight.w500,
+                                            fontSize: compacto ? 14 : 16,
                                           ),
+                                      decoration: InputDecoration(
+                                        filled: true,
+                                        fillColor: Colors.transparent,
+                                        hintText: 'Senha',
+                                        hintStyle:
+                                            GoogleFonts.montserratAlternates(
+                                              fontWeight: FontWeight.w500,
+                                              fontSize: compacto ? 14 : 16,
+                                            ),
+
+                                        contentPadding:
+                                            EdgeInsets.symmetric(
+                                              vertical: compacto ? 12 : 20,
+                                              horizontal: 18,
+                                            ),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(80),
+                                          borderSide: BorderSide.none,
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(80),
+                                          borderSide: const BorderSide(
+                                            width: 1.5,
+                                            color: Color(0xFF68442E),
+                                          ),
+                                        ),
+                                        prefixIcon: Container(
+                                          margin: const EdgeInsets.only(
+                                            left: 1,
+                                            right: 8,
+                                          ),
+                                          width: compacto ? 17 : 54,
+                                          decoration: const BoxDecoration(
+                                            color: Color(0xFFFAD3D5),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            Icons.lock,
+                                            color: Color(0xFF68442E),
+                                            size: compacto ? 25 : 40,
+                                          ),
+                                        ),
+                                        suffixIcon: IconButton(
+                                          onPressed: () {
+                                            setState(() {
+                                              esconderSenha =
+                                                  !esconderSenha;
+                                            });
+                                          },
+                                          color: const Color(0xFF68442E),
+                                          icon: Icon(
+                                            esconderSenha
+                                                ? Icons.visibility
+                                                : Icons.visibility_off,
+                                          ),
+                                          tooltip: esconderSenha
+                                              ? 'Mostrar senha'
+                                              : 'Ocultar senha',
                                         ),
                                       ),
                                     ),
                                   ),
-
-                                  SizedBox(height: espacamentoCampos),
-
-                                  Center(
-                                    child: SizedBox(
-                                      width: larguraCampos,
-                                      height: alturacampos,
-                                      child: Container(
-                                        decoration:
-                                            const inset_shadow.BoxDecoration(
-                                              color: Color.fromRGBO(
-                                                192,
-                                                128,
-                                                129,
-                                                0.15,
-                                              ),
-                                              borderRadius: BorderRadius.all(
-                                                Radius.circular(80),
-                                              ),
-                                              boxShadow: [
-                                                inset_shadow.BoxShadow(
-                                                  color: Color.fromARGB(
-                                                    60,
-                                                    0,
-                                                    0,
-                                                    0,
+                                ),
+                              ),
+                              Center(
+                                child: SizedBox(
+                                  width: compacto ? 250 : 300,
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            SizedBox(
+                                              width: 28,
+                                              height: 28,
+                                              child: Transform.scale(
+                                                scale: 0.75,
+                                                child: Checkbox(
+                                                  value: lembrarDeMim,
+                                                  onChanged: (selecionado) {
+                                                    setState(() {
+                                                      lembrarDeMim =
+                                                          selecionado ??
+                                                          false;
+                                                    });
+                                                  },
+                                                  shape:
+                                                      const CircleBorder(),
+                                                  activeColor: const Color(
+                                                    0xFF68442E,
                                                   ),
-                                                  blurRadius: 10,
-                                                  offset: Offset(0, 4),
-                                                  inset: true,
-                                                ),
-                                              ],
-                                            ),
-                                        child: TextField(
-                                          controller: _senhaController,
-                                          obscureText: esconderSenha,
-                                          style:
-                                              GoogleFonts.montserratAlternates(
-                                                fontWeight: FontWeight.w500,
-                                                fontSize: compacto ? 14 : 16,
-                                              ),
-                                          decoration: InputDecoration(
-                                            filled: true,
-                                            fillColor: Colors.transparent,
-                                            hintText: 'Senha',
-                                            hintStyle:
-                                                GoogleFonts.montserratAlternates(
-                                                  fontWeight: FontWeight.w500,
-                                                  fontSize: compacto ? 14 : 16,
-                                                ),
-
-                                            contentPadding:
-                                                EdgeInsets.symmetric(
-                                                  vertical: compacto ? 12 : 20,
-                                                  horizontal: 18,
-                                                ),
-                                            border: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(80),
-                                              borderSide: BorderSide.none,
-                                            ),
-                                            focusedBorder: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(80),
-                                              borderSide: const BorderSide(
-                                                width: 1.5,
-                                                color: Color(0xFF68442E),
-                                              ),
-                                            ),
-                                            prefixIcon: Container(
-                                              margin: const EdgeInsets.only(
-                                                left: 1,
-                                                right: 8,
-                                              ),
-                                              width: compacto ? 17 : 54,
-                                              decoration: const BoxDecoration(
-                                                color: Color(0xFFFAD3D5),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: Icon(
-                                                Icons.lock,
-                                                color: Color(0xFF68442E),
-                                                size: compacto ? 25 : 40,
-                                              ),
-                                            ),
-                                            suffixIcon: IconButton(
-                                              onPressed: () {
-                                                setState(() {
-                                                  esconderSenha =
-                                                      !esconderSenha;
-                                                });
-                                              },
-                                              color: const Color(0xFF68442E),
-                                              icon: Icon(
-                                                esconderSenha
-                                                    ? Icons.visibility
-                                                    : Icons.visibility_off,
-                                              ),
-                                              tooltip: esconderSenha
-                                                  ? 'Mostrar senha'
-                                                  : 'Ocultar senha',
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Center(
-                                    child: SizedBox(
-                                      width: compacto ? 250 : 300,
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                SizedBox(
-                                                  width: 28,
-                                                  height: 28,
-                                                  child: Transform.scale(
-                                                    scale: 0.75,
-                                                    child: Checkbox(
-                                                      value: lembrarDeMim,
-                                                      onChanged: (selecionado) {
-                                                        setState(() {
-                                                          lembrarDeMim =
-                                                              selecionado ??
-                                                              false;
-                                                        });
-                                                      },
-                                                      shape:
-                                                          const CircleBorder(),
-                                                      activeColor: const Color(
-                                                        0xFF68442E,
-                                                      ),
-                                                      checkColor: Colors.white,
-                                                      materialTapTargetSize:
-                                                          MaterialTapTargetSize
-                                                              .shrinkWrap,
-                                                      visualDensity:
-                                                          VisualDensity.compact,
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 2),
-                                                Flexible(
-                                                  child: Text(
-                                                    'Lembre de mim',
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style:
-                                                        GoogleFonts.montserratAlternates(
-                                                          color: const Color(
-                                                            0xFF68442E,
-                                                          ),
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                          fontSize: 8,
-                                                        ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          Expanded(
-                                            child: Align(
-                                              alignment: Alignment.centerRight,
-                                              child: TextButton(
-                                                onPressed: () {},
-                                                style: TextButton.styleFrom(
-                                                  padding: EdgeInsets.zero,
-                                                  minimumSize: Size.zero,
-                                                  tapTargetSize:
+                                                  checkColor: Colors.white,
+                                                  materialTapTargetSize:
                                                       MaterialTapTargetSize
                                                           .shrinkWrap,
-                                                ),
-                                                child: FittedBox(
-                                                  fit: BoxFit.scaleDown,
-                                                  child: Text(
-                                                    'Esqueceu a senha?',
-                                                    maxLines: 1,
-                                                    style:
-                                                        GoogleFonts.montserratAlternates(
-                                                          color: const Color(
-                                                            0xFF68442E,
-                                                          ),
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                          fontSize: 8,
-                                                        ),
-                                                  ),
+                                                  visualDensity:
+                                                      VisualDensity.compact,
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        SizedBox(height: compacto ? 40 : 50),
-
-                        Center(
-                          child: Container(
-                            width: larguraBotao,
-                            height: alturaBotao,
-                            decoration: const inset_shadow.BoxDecoration(
-                              borderRadius: BorderRadius.all(
-                                Radius.circular(80),
-                              ),
-                              boxShadow: [
-                                inset_shadow.BoxShadow(
-                                  color: Color.fromARGB(150, 105, 66, 67),
-                                  blurRadius: 2,
-                                  offset: Offset(1, 4),
-                                ),
-                              ],
-                            ),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                TextButton(
-                                  onPressed: entrar,
-                                  style: TextButton.styleFrom(
-                                    backgroundColor: const Color(0xFFC08081),
-                                    foregroundColor: const Color(0xFF68442E),
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(80),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        'Entrar',
-                                        style: GoogleFonts.montserratAlternates(
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                          fontSize: fonteBotao,
+                                            const SizedBox(width: 2),
+                                            Flexible(
+                                              child: Text(
+                                                'Lembre de mim',
+                                                maxLines: 1,
+                                                overflow:
+                                                    TextOverflow.ellipsis,
+                                                style:
+                                                    GoogleFonts.montserratAlternates(
+                                                      color: const Color(
+                                                        0xFF68442E,
+                                                      ),
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                      fontSize: 8,
+                                                    ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                      const Padding(
-                                        padding: EdgeInsets.only(left: 20),
-                                        child: Icon(
-                                          Icons.login,
-                                          color: Colors.white,
-                                          size: 30,
+                                      Expanded(
+                                        child: Align(
+                                          alignment: Alignment.centerRight,
+                                          child: TextButton(
+                                            onPressed: () {},
+                                            style: TextButton.styleFrom(
+                                              padding: EdgeInsets.zero,
+                                              minimumSize: Size.zero,
+                                              tapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
+                                            ),
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                'Esqueceu a senha?',
+                                                maxLines: 1,
+                                                style:
+                                                    GoogleFonts.montserratAlternates(
+                                                      color: const Color(
+                                                        0xFF68442E,
+                                                      ),
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                      fontSize: 8,
+                                                    ),
+                                              ),
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              ],
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    SizedBox(height: compacto ? 40 : 50),
+
+                    Center(
+                      child: Container(
+                        width: larguraBotao,
+                        height: alturaBotao,
+                        decoration: const inset_shadow.BoxDecoration(
+                          borderRadius: BorderRadius.all(
+                            Radius.circular(80),
+                          ),
+                          boxShadow: [
+                            inset_shadow.BoxShadow(
+                              color: Color.fromARGB(150, 105, 66, 67),
+                              blurRadius: 2,
+                              offset: Offset(1, 4),
                             ),
+                          ],
+                        ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            TextButton(
+                              onPressed: entrar,
+                              style: TextButton.styleFrom(
+                                backgroundColor: const Color(0xFFC08081),
+                                foregroundColor: const Color(0xFF68442E),
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(80),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Entrar',
+                                    style: GoogleFonts.montserratAlternates(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                      fontSize: fonteBotao,
+                                    ),
+                                  ),
+                                  const Padding(
+                                    padding: EdgeInsets.only(left: 20),
+                                    child: Icon(
+                                      Icons.login,
+                                      color: Colors.white,
+                                      size: 30,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    SizedBox(height: compacto ? 40 : 30),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            height: 1.5,
+                            color: const Color(0xFF68442E),
                           ),
                         ),
 
-                        SizedBox(height: compacto ? 40 : 30),
-
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                height: 1.5,
-                                color: const Color(0xFF68442E),
-                              ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                          ),
+                          child: Text(
+                            'Ou continue com',
+                            style: GoogleFonts.montserratAlternates(
+                              color: const Color(0xFF68442E),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                             ),
-
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              child: Text(
-                                'Ou continue com',
-                                style: GoogleFonts.montserratAlternates(
-                                  color: const Color(0xFF68442E),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: Container(
-                                height: 1.5,
-                                color: const Color(0xFF68442E),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-
-                        const SizedBox(height: 18),
-
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            CirculoClicavel(
-                              imagem: 'assets/imagens/google_logo.png',
-                              onPressed: () {},
-                            ),
-
-                            const SizedBox(width: 20),
-
-                            CirculoClicavel(
-                              imagem: 'assets/imagens/facebook_logo.png',
-                              onPressed: () {},
-                            ),
-
-                            const SizedBox(width: 20),
-
-                            CirculoClicavel(
-                              imagem: 'assets/imagens/instagram_logo.png',
-                              onPressed: () {},
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 25),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Ainda não possui uma conta? ',
-                              style: GoogleFonts.montserratAlternates(
-                                color: const Color(0xFF68442E),
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 11),
-                            TextButton(
-                              onPressed: abrirInformacoesCadastro,
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: Text(
-                                'CADASTRE-SE',
-                                style: GoogleFonts.montserratAlternates(
-                                  color: const Color(0xFFC08081),
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
+                        Expanded(
+                          child: Container(
+                            height: 1.5,
+                            color: const Color(0xFF68442E),
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                ],
+
+                    const SizedBox(height: 18),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CirculoClicavel(
+                          imagem: 'assets/imagens/google_logo.png',
+                          onPressed: () {},
+                        ),
+
+                        const SizedBox(width: 20),
+
+                        CirculoClicavel(
+                          imagem: 'assets/imagens/facebook_logo.png',
+                          onPressed: () {},
+                        ),
+
+                        const SizedBox(width: 20),
+
+                        CirculoClicavel(
+                          imagem: 'assets/imagens/instagram_logo.png',
+                          onPressed: () {},
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 25),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Ainda não possui uma conta? ',
+                          style: GoogleFonts.montserratAlternates(
+                            color: const Color(0xFF68442E),
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 11),
+                        TextButton(
+                          onPressed: abrirInformacoesCadastro,
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            'CADASTRE-SE',
+                            style: GoogleFonts.montserratAlternates(
+                              color: const Color(0xFFC08081),
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],  
+                ),
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -649,6 +615,7 @@ class _LoginPageState extends State<LoginPage> {
     required double largura,
     required double altura,
     required double rotacao,
+    Key? key,
   }) {
     return Stack(
       alignment: Alignment.center,
@@ -657,6 +624,7 @@ class _LoginPageState extends State<LoginPage> {
         Transform.rotate(
           angle: rotacao,
           child: Container(
+            key: key,
             width: largura + 18,
             height: altura + 18,
             decoration: BoxDecoration(
@@ -691,6 +659,7 @@ class _LoginPageState extends State<LoginPage> {
             top: -30 * escala,
             left: 65 * escala,
             child: _almofadaComContorno(
+              key: const ValueKey('pata-dedo-superior-esquerdo'),
               largura: 58 * escala,
               altura: 85 * escala,
               rotacao: -0.25,
@@ -702,6 +671,7 @@ class _LoginPageState extends State<LoginPage> {
             top: -30 * escala,
             right: 65 * escala,
             child: _almofadaComContorno(
+              key: const ValueKey('pata-dedo-superior-direito'),
               largura: 58 * escala,
               altura: 85 * escala,
               rotacao: 0.25,

@@ -6,9 +6,11 @@ import 'package:flutter_vethome/models/agendamento.dart';
 import 'package:flutter_vethome/models/pet.dart';
 import 'package:flutter_vethome/pages/detalhes_pet_page.dart';
 import 'package:flutter_vethome/pages/servicos_page.dart';
+import 'package:flutter_vethome/pages/vacinacao_page.dart';
 import 'package:flutter_vethome/repositories/agendamento_repository.dart';
 import 'package:flutter_vethome/repositories/pet_repository.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
+import 'package:flutter_vethome/repositories/vacina_repository.dart';
 import 'package:flutter_vethome/services/perfil_foto_service.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:flutter_vethome/widgets/barra_rolagem.dart';
@@ -30,6 +32,7 @@ class PetPerfilPage extends StatefulWidget {
     this.agendamentoRepository,
     this.onAgendamentoConcluido,
     this.atualizacaoAgendamentos,
+    this.vacinaRepository,
   });
 
   final String petId;
@@ -40,6 +43,7 @@ class PetPerfilPage extends StatefulWidget {
   final AgendamentoRepository? agendamentoRepository;
   final VoidCallback? onAgendamentoConcluido;
   final Listenable? atualizacaoAgendamentos;
+  final VacinaRepository? vacinaRepository;
 
   @override
   State<PetPerfilPage> createState() => _PetPerfilPage();
@@ -53,6 +57,7 @@ class _PetPerfilPage extends State<PetPerfilPage> with WidgetsBindingObserver {
   bool _carregandoAgendamentos = true;
   bool _erroAgendamentos = false;
   bool _mostrarDetalhes = false;
+  bool _mostrarVacinacao = false;
   List<Agendamento> _agendamentosAtivos = [];
   Timer? _timerConclusao;
   int _versaoCarregamento = 0;
@@ -385,7 +390,7 @@ class _PetPerfilPage extends State<PetPerfilPage> with WidgetsBindingObserver {
           borderRadius: BorderRadius.circular(20),
           boxShadow: const [
             inset.BoxShadow(
-              color: Color.fromARGB(55, 0, 0, 0),
+              color: VetCores.sombra,
               blurRadius: 1,
               offset: Offset(3, 3),
               inset: true,
@@ -421,6 +426,22 @@ class _PetPerfilPage extends State<PetPerfilPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final pet = _pet;
+    if (_mostrarVacinacao && pet != null) {
+      return PopScope<Object?>(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _mostrarVacinacao = false);
+        },
+        child: VacinacaoPage(
+          pet: pet,
+          usuarioId: widget.usuarioId,
+          agendamentoRepository: _agendamentoRepository,
+          vacinaRepository: widget.vacinaRepository ?? InMemoryVacinaRepository.instance,
+          atualizacaoAgendamentos: widget.atualizacaoAgendamentos,
+          onVoltar: () => setState(() => _mostrarVacinacao = false),
+        ),
+      );
+    }
     if (_mostrarDetalhes && pet != null) {
       return PopScope<Object?>(
         canPop: false,
@@ -434,6 +455,7 @@ class _PetPerfilPage extends State<PetPerfilPage> with WidgetsBindingObserver {
           petRepository: widget.petRepository,
           onVoltar: () => setState(() => _mostrarDetalhes = false),
           onPetAtualizado: () => setState(() {}),
+          onPetExcluido: widget.onVoltar,
           atualizacaoAgendamentos: widget.atualizacaoAgendamentos,
         ),
       );
@@ -546,10 +568,10 @@ class _PetPerfilPage extends State<PetPerfilPage> with WidgetsBindingObserver {
                             ),
                           ),
                           const SizedBox(width: 20),
-                          const Flexible(
+                          Flexible(
                             child: BotaoEstilizado(
                               texto: 'Vacinações',
-                              onPressed: null,
+                              onPressed: () => setState(() => _mostrarVacinacao = true),
                               largura: 150,
                               altura: alturaBotoesPerfil,
                               tamanhoFonte: 16,

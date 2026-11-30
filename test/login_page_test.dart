@@ -4,6 +4,7 @@ import 'package:flutter_vethome/models/usuario.dart';
 import 'package:flutter_vethome/pages/login_page.dart';
 import 'package:flutter_vethome/pages/menu_page.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
+import 'package:flutter_vethome/themes/vet_cores.dart';
 
 void main() {
   testWidgets('rejects empty credentials', (tester) async {
@@ -18,7 +19,7 @@ void main() {
     await tester.tap(find.text('Entrar'));
     await tester.pump();
     expect(find.text('Informe seu e-mail e sua senha.'), findsOneWidget);
-    expect(find.text('Login'), findsOneWidget);
+    expect(find.byType(LoginPage), findsOneWidget);
   });
 
   testWidgets('rejects invalid credentials', (tester) async {
@@ -35,7 +36,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('E-mail ou senha inválidos.'), findsOneWidget);
-    expect(find.text('Login'), findsOneWidget);
+    expect(find.byType(LoginPage), findsOneWidget);
   });
 
   testWidgets('allows login with seeded test account email', (tester) async {
@@ -68,7 +69,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: LoginPage(usuarioRepository: repository)),
     );
-    
+    await tester.enterText(find.byType(TextField).at(0), 'UsuarioTeste');
     await tester.enterText(
       find.byType(TextField).at(1),
       InMemoryUsuarioRepository.usuarioTesteSenha,
@@ -78,6 +79,58 @@ void main() {
     expect(find.byType(MenuPage), findsNothing);
     expect(find.text('E-mail ou senha inválidos.'), findsOneWidget);
   });
+
+  testWidgets('campos de login removem espaços e outros caracteres em branco', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+    await tester.enterText(find.byType(TextField).at(0), '  teste @vethome.com\t');
+    await tester.enterText(find.byType(TextField).at(1), ' Teste 123\t');
+    expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text, 'teste@vethome.com');
+    expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, 'Teste123');
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final tamanho in [const Size(320, 640), const Size(390, 844), const Size(800, 900)]) {
+    testWidgets('login tem Material e se adapta a $tamanho', (tester) async {
+      await tester.binding.setSurfaceSize(tamanho);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+      await tester.pumpAndSettle();
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(scaffold.backgroundColor, VetCores.rosaFundo);
+      expect(scaffold.appBar, isNull);
+      await tester.ensureVisible(find.text('CADASTRE-SE'));
+      await tester.pumpAndSettle();
+      expect(find.text('CADASTRE-SE'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final tamanho in [const Size(320, 640), const Size(800, 900)]) {
+    testWidgets('pata fica abaixo da área superior em $tamanho', (tester) async {
+      await tester.binding.setSurfaceSize(tamanho);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: tamanho, padding: const EdgeInsets.only(top: 24)),
+          child: const LoginPage(),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      for (final lado in ['esquerdo', 'direito']) {
+        final dedo = tester.renderObject<RenderBox>(
+          find.byKey(ValueKey('pata-dedo-superior-$lado')),
+        );
+        final limites = MatrixUtils.transformRect(
+          dedo.getTransformTo(null),
+          Offset.zero & dedo.size,
+        );
+        expect(limites.top, greaterThanOrEqualTo(32));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('opens the profile for the authenticated user', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 900));
@@ -177,7 +230,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Perfil'));
       await tester.pumpAndSettle();
-      expect(find.text('Usuario Teste'), findsOneWidget);
+      expect(find.text('UsuarioTeste'), findsOneWidget);
       expect(find.text('Ana Souza'), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -220,8 +273,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(campos.at(1));
       await tester.enterText(campos.at(1), 'Luna da Ana');
+      await tester.ensureVisible(campos.at(2));
+      await tester.tap(campos.at(2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fêmea'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(campos.at(3));
       await tester.enterText(campos.at(3), '4');
+      await tester.ensureVisible(campos.at(4));
+      await tester.tap(campos.at(4));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(campos.at(5));
       await tester.enterText(campos.at(5), 'Poodle');
       await tester.ensureVisible(find.text('Cadastrar'));

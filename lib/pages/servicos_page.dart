@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_vethome/models/agendamento.dart';
 import 'package:flutter_vethome/models/pet.dart';
+import 'package:flutter_vethome/models/vacina.dart';
 import 'package:flutter_vethome/pages/convenio_page.dart';
 import 'package:flutter_vethome/repositories/agendamento_repository.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
@@ -96,82 +97,6 @@ class _ServicosPageState extends State<ServicosPage> {
     ),
   ];
 
-  static const _vacinasGato = <ServicoAgendamento>[
-    ServicoAgendamento(
-      id: 'v3',
-      categoria: CategoriaServico.vacinas,
-      nome: 'V3',
-    ),
-    ServicoAgendamento(
-      id: 'calicivirose',
-      categoria: CategoriaServico.vacinas,
-      nome: 'Calicivirose',
-    ),
-    ServicoAgendamento(
-      id: 'rinotraqueite',
-      categoria: CategoriaServico.vacinas,
-      nome: 'Rinotraqueíte',
-    ),
-    ServicoAgendamento(
-      id: 'v4',
-      categoria: CategoriaServico.vacinas,
-      nome: 'V4',
-    ),
-    ServicoAgendamento(
-      id: 'v5',
-      categoria: CategoriaServico.vacinas,
-      nome: 'V5',
-    ),
-    ServicoAgendamento(
-      id: 'antirrabica',
-      categoria: CategoriaServico.vacinas,
-      nome: 'Antirrábica',
-    ),
-  ];
-
-  static const _vacinasCachorro = <ServicoAgendamento>[
-    ServicoAgendamento(
-      id: 'v8-v10',
-      categoria: CategoriaServico.vacinas,
-      nome: 'V8 e V10',
-    ),
-    ServicoAgendamento(
-      id: 'cinomose',
-      categoria: CategoriaServico.vacinas,
-      nome: 'Cinomose',
-    ),
-    ServicoAgendamento(
-      id: 'parvovirose',
-      categoria: CategoriaServico.vacinas,
-      nome: 'Parvovirose',
-    ),
-    ServicoAgendamento(
-      id: 'adenovirose',
-      categoria: CategoriaServico.vacinas,
-      nome: 'Adenovirose',
-    ),
-    ServicoAgendamento(
-      id: 'leptospirose',
-      categoria: CategoriaServico.vacinas,
-      nome: 'Leptospirose',
-    ),
-    ServicoAgendamento(
-      id: 'antirrabica',
-      categoria: CategoriaServico.vacinas,
-      nome: 'Antirrábica',
-    ),
-    ServicoAgendamento(
-      id: 'giardia',
-      categoria: CategoriaServico.vacinas,
-      nome: 'Giárdia',
-    ),
-    ServicoAgendamento(
-      id: 'gripe-canina',
-      categoria: CategoriaServico.vacinas,
-      nome: 'Gripe dos canis',
-    ),
-  ];
-
   Map<CategoriaServico, List<ServicoAgendamento>> get _servicosPorCategoria {
     final gato = widget.petTipo == PetType.gato;
     final exames = <ServicoAgendamento>[
@@ -186,7 +111,7 @@ class _ServicosPageState extends State<ServicosPage> {
 
     return {
       CategoriaServico.exames: exames,
-      CategoriaServico.vacinas: gato ? _vacinasGato : _vacinasCachorro,
+      CategoriaServico.vacinas: vacinasParaPet(widget.petTipo),
       CategoriaServico.microchipagem: const [
         ServicoAgendamento(
           id: 'microchipagem',
@@ -255,6 +180,7 @@ class _ServicosPageState extends State<ServicosPage> {
     final sair = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: VetCores.rosaCard,
         title: Text(
           'Deseja sair do agendamento?',
           style: GoogleFonts.comfortaa(
@@ -269,7 +195,6 @@ class _ServicosPageState extends State<ServicosPage> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: VetCores.rosaCard,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -286,7 +211,7 @@ class _ServicosPageState extends State<ServicosPage> {
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(
+            style: TextButton.styleFrom(
               backgroundColor: VetCores.marrom,
               foregroundColor: VetCores.branco,
             ),

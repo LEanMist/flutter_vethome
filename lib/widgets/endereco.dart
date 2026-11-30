@@ -303,35 +303,33 @@ class _NovoEnderecoState extends State<NovoEndereco> {
             Flexible(
               child: BotaoEstilizado(
                 texto: 'Cancelar',
-                largura: 125,
+                largura: 135,
                 altura: 49,
                 tamanhoFonte: 16,
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
-            const SizedBox(width: 8),
             Flexible(
               child: SizedBox(
-                width: 125,
-                height: 49,
-                child: ElevatedButton(
-                  key: const ValueKey('salvar-novo-endereco'),
-                  onPressed: _validandoEndereco ? null : _salvar,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: VetCores.marrom,
-                    foregroundColor: VetCores.branco,
-                  ),
-                  child: Text(
-                    'Salvar',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.comfortaa(
-                      color: VetCores.branco,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+              width: 125,
+              height: 49,
+              child: ElevatedButton(
+                onPressed: _validandoEndereco ? null : _salvar,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: VetCores.marrom,
+                  foregroundColor: VetCores.branco,
+                ),
+                child: Text(
+                  'Salvar',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.comfortaa(
+                    color: VetCores.branco,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
+            ),
             ),
           ],
         ),

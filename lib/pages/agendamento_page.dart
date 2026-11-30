@@ -11,6 +11,7 @@ import 'package:flutter_vethome/repositories/usuario_repository.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:flutter_vethome/widgets/barra_rolagem.dart';
 import 'package:flutter_vethome/widgets/calendario.dart';
+import 'package:flutter_vethome/widgets/detalhes_agendamento_dialog.dart';
 import 'package:flutter_vethome/widgets/pet_card.dart';
 import 'package:flutter_vethome/widgets/seletor_horario.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -173,6 +174,29 @@ class _AgendamentoPage extends State<AgendamentoPage> with WidgetsBindingObserve
     ).showSnackBar(SnackBar(content: Text(mensagem)));
   }
 
+  Future<void> _abrirAgendamento(Agendamento agendamento) async {
+    final usuarioId = _usuarioId;
+    if (usuarioId == null || agendamento.usuarioId != usuarioId) {
+      _mostrarMensagem('Não foi possível identificar o agendamento.');
+      return;
+    }
+    final pet = _repository.findById(agendamento.petId) ??
+        _repository.findArchivedById(agendamento.petId);
+    final cancelado = await showDialog<bool>(
+      context: context,
+      builder: (_) => DetalhesAgendamentoDialog(
+        agendamento: agendamento,
+        petNome: pet?.usuarioId == usuarioId ? pet!.nome : 'Pet não encontrado',
+        usuarioId: usuarioId,
+        repository: _agendamentoRepository,
+      ),
+    );
+    if (!mounted || cancelado != true) return;
+    _atualizarAgendamentos();
+    widget.onAgendamentoConcluido?.call();
+    _mostrarMensagem('Agendamento cancelado.');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -269,7 +293,10 @@ class _AgendamentoPage extends State<AgendamentoPage> with WidgetsBindingObserve
                       : agendamento.servicos.first.nome;
                       
                   return Center(
-                    child: ConstrainedBox(
+                    child: InkWell(
+                      onTap: () => _abrirAgendamento(agendamento),
+                      borderRadius: BorderRadius.circular(14),
+                      child: ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: larguraTotalListaAgendamentos, maxHeight: alturaListaAgendamentos),
                       child: Row(
                         children: [
@@ -335,8 +362,8 @@ class _AgendamentoPage extends State<AgendamentoPage> with WidgetsBindingObserve
                         ],
                       ),
                     ),
+                    )
                   );
-                  
                 },
                 ),
               ),

@@ -22,6 +22,7 @@ class DetalhesPetPage extends StatefulWidget {
     required this.petRepository,
     required this.onVoltar,
     required this.onPetAtualizado,
+    required this.onPetExcluido,
     this.atualizacaoAgendamentos,
   });
 
@@ -31,6 +32,7 @@ class DetalhesPetPage extends StatefulWidget {
   final PetRepository petRepository;
   final VoidCallback onVoltar;
   final VoidCallback onPetAtualizado;
+  final VoidCallback onPetExcluido;
   final Listenable? atualizacaoAgendamentos;
 
   @override
@@ -129,11 +131,16 @@ class _DetalhesPetPageState extends State<DetalhesPetPage>
       '${peso == peso.roundToDouble() ? peso.toStringAsFixed(0) : peso.toStringAsFixed(1)} kg';
 
   Future<void> _editarPet() async {
-    final editado = await showDialog<Pet>(
+    final editado = await showDialog<Object>(
       context: context,
-      builder: (_) => EditarPet(pet: widget.pet),
+      builder: (_) => EditarPet(pet: widget.pet, onDeletar: _deletarPet),
     );
     if (!mounted || editado == null) return;
+    if (editado == ResultadoEditarPet.excluido) {
+      widget.onPetExcluido();
+      return;
+    }
+    if (editado is! Pet) return;
     try {
       final id = editado.id;
       final atual = id == null ? null : widget.petRepository.findById(id);
@@ -141,6 +148,7 @@ class _DetalhesPetPageState extends State<DetalhesPetPage>
           widget.pet.id != id) {
         throw StateError('Não foi possível encontrar o pet selecionado.');
       }
+
       widget.petRepository.save(
         atual.copyWith(
           nome: editado.nome,
@@ -157,6 +165,21 @@ class _DetalhesPetPageState extends State<DetalhesPetPage>
         SnackBar(content: Text('Não foi possível salvar o pet: $error')),
       );
     }
+  }
+
+  Future<void> _deletarPet() async {
+    final id = widget.pet.id;
+    final atual = id == null ? null : widget.petRepository.findById(id);
+    if (id == null || atual == null || atual.usuarioId != widget.usuarioId) {
+      throw StateError('Não foi possível encontrar o pet selecionado.');
+    }
+    final agendamentos = await widget.agendamentoRepository.findByPetId(id);
+    if (agendamentos.any(
+      (agendamento) => agendamento.status == StatusAgendamento.ativo,
+    )) {
+      throw StateError('Não é possível excluir um pet com agendamentos ativos.');
+    }
+    widget.petRepository.delete(id, widget.usuarioId);
   }
 
   @override
@@ -292,15 +315,16 @@ class _DetalhesPetPageState extends State<DetalhesPetPage>
             'Data de Nascimento',
             _dataFormatada(widget.pet.dataNascimento),
             Icons.cake_outlined,
+            alinhamentoTexto: TextAlign.center,
           ),
           const SizedBox(height: 8),
-          _campo(compacto, 'Raça', widget.pet.raca, Icons.pets_rounded),
+          _campo(compacto, 'Raça', widget.pet.raca, Icons.pets_rounded, alinhamentoTexto: TextAlign.center),
         ],
       ),
     );
   }
 
-  Widget _campo(bool compacto, String titulo, String valor, IconData icone) {
+  Widget _campo(bool compacto, String titulo, String valor, IconData icone, {TextAlign alinhamentoTexto = TextAlign.start}) {
     return CampoCadastro(
       titulo: titulo,
       icone: icone,
@@ -311,7 +335,7 @@ class _DetalhesPetPageState extends State<DetalhesPetPage>
       corIcone: VetCores.marrom75,
       corTexto: VetCores.branco,
       corCampo: VetCores.rosaEscuro50,
-      alinhamentoTexto: TextAlign.center,
+      alinhamentoTexto: alinhamentoTexto,
       fonteLabel: compacto ? 14 : 14,
       tamanhoFonteValor: compacto ? 15 : 14,
       valorExibicao: valor,

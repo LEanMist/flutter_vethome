@@ -6,7 +6,16 @@ abstract class AgendamentoRepository {
   Future<List<Agendamento>> findByPetId(String petId);
   Future<Agendamento?> findById(String id);
   Future<Agendamento> save(Agendamento agendamento);
+  Future<Agendamento> cancelar(String id, String usuarioId);
   Future<void> delete(String id);
+}
+
+class CancelamentoIndisponivelException implements Exception {
+  const CancelamentoIndisponivelException();
+
+  @override
+  String toString() =>
+      'O agendamento não pode mais ser cancelado. O prazo termina 30 minutos antes do início.';
 }
 
 class HorarioOcupadoException implements Exception {
@@ -109,6 +118,14 @@ class InMemoryAgendamentoRepository implements AgendamentoRepository {
         existente == null ||
         !_mesmoDia(existente.data, agendamento.data) ||
         existente.horario != agendamento.horario;
+    if (existente != null &&
+        existente.status != StatusAgendamento.cancelado &&
+        agendamento.status == StatusAgendamento.cancelado) {
+      if (existente.usuarioId != agendamento.usuarioId || horarioAlterado) {
+        throw StateError('Não é possível alterar os dados ao cancelar.');
+      }
+      _verificarCancelamento(existente);
+    }
     if (horarioAlterado &&
         horarioJaPassou(
           agendamento.data,
@@ -141,6 +158,26 @@ class InMemoryAgendamentoRepository implements AgendamentoRepository {
     );
     _agendamentos[id] = salvo;
     return salvo;
+  }
+
+  void _verificarCancelamento(Agendamento agendamento) {
+    if (agendamento.status != StatusAgendamento.ativo ||
+        !podeCancelarAgendamento(agendamento.data, agendamento.horario, agora: _agora())) {
+      throw const CancelamentoIndisponivelException();
+    }
+  }
+
+  @override
+  Future<Agendamento> cancelar(String id, String usuarioId) async {
+    _atualizarStatus();
+    final agendamento = _agendamentos[id];
+    if (agendamento == null || agendamento.usuarioId != usuarioId) {
+      throw StateError('Não foi possível encontrar o agendamento.');
+    }
+    _verificarCancelamento(agendamento);
+    final cancelado = agendamento.copyWith(status: StatusAgendamento.cancelado);
+    _agendamentos[id] = cancelado;
+    return cancelado;
   }
 
   @override

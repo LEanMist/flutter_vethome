@@ -46,11 +46,17 @@ class _HistoricoAgendamentoPageState extends State<HistoricoAgendamentoPage> {
     final nomesPets = {
       for (final pet in pets.findByUsuarioId(id)) pet.id: pet.nome,
     };
+    String nomePet(String petId) {
+      final arquivado = pets.findArchivedById(petId);
+      return nomesPets[petId] ??
+          (arquivado?.usuarioId == id ? arquivado!.nome : 'Pet não encontrado');
+    }
+
     return [
       for (final agendamento in agendamentos.reversed)
         _ItemHistorico(
           agendamento: agendamento,
-          pet: nomesPets[agendamento.petId] ?? 'Pet não encontrado',
+          pet: nomePet(agendamento.petId),
         ),
     ];
   }

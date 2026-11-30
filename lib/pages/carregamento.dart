@@ -1,7 +1,8 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_vethome/widgets/logo_tematico.dart';
+import 'package:flutter_vethome/widgets/circulo_estilizado.dart';
+
 
 class Carregamento extends StatefulWidget {
   const Carregamento({
@@ -184,7 +185,7 @@ class _Carregamento extends State<Carregamento>
                         ),
                       );
                     },
-                    child: LogoTematico(
+                    child: CirculoEstilizado(
                       tamanho: tamanhoLogo
                     ),
                   ),

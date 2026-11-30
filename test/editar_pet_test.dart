@@ -8,8 +8,95 @@ import 'package:flutter_vethome/repositories/pet_repository.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
 import 'package:flutter_vethome/widgets/campo_cadastro.dart';
 import 'package:flutter_vethome/widgets/editar_pet.dart';
+import 'package:flutter_vethome/widgets/peso_pet.dart';
 
 void main() {
+  test('peso aceita até três inteiros e uma casa decimal', () {
+    TextEditingValue alterar(String anterior, String novo) =>
+        formatadorPesoPet.formatEditUpdate(
+          TextEditingValue(text: anterior),
+          TextEditingValue(text: novo),
+        );
+    expect(alterar('', '049,1').text, '049,1');
+    expect(alterar('', '49.1').text, '49,1');
+    for (final invalido in ['1234', '12,34', '-5', '12a', '1 2', ',5']) {
+      expect(alterar('12', invalido).text, '12');
+    }
+    expect(interpretarPesoPet('049,0'), 49);
+    expect(interpretarPesoPet('049,1'), 49.1);
+    for (final invalido in ['', '000,0', '49,', '1 2', '9999']) {
+      expect(interpretarPesoPet(invalido), isNull);
+    }
+    expect(formatarPesoPet(49), '49');
+    expect(formatarPesoPet(49.1), '49,1');
+  });
+
+  testWidgets('edição valida vazios e alterações reais antes de salvar', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final pet = Pet(
+      id: 'pet-1',
+      usuarioId: 'usuario-1',
+      tipo: PetType.gato,
+      nome: 'Meu Gato',
+      genero: PetGenero.femea,
+      peso: 49,
+      dataNascimento: DateTime(2020),
+      raca: 'Pelo Curto',
+    );
+    Pet? resultado;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                resultado = await showDialog<Pet>(
+                  context: context,
+                  builder: (_) => EditarPet(pet: pet),
+                );
+              },
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    Finder campo(String titulo) => find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) => widget is CampoCadastro && widget.titulo == titulo,
+      ),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(campo('Peso Kg'), '12x');
+    expect(tester.widget<TextField>(campo('Peso Kg')).controller!.text, '49');
+    await tester.enterText(campo('Peso Kg'), '049,0');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhuma alteração foi feita.'), findsOneWidget);
+    expect(resultado, isNull);
+
+    await tester.enterText(campo('Raça'), '   ');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Raça é obrigatória.'), findsOneWidget);
+    await tester.enterText(campo('Raça'), 'Pelo Curto');
+    await tester.enterText(campo('Peso Kg'), '000,0');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe um peso válido maior que zero.'), findsOneWidget);
+    await tester.enterText(campo('Peso Kg'), '049,1');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(resultado!.peso, 49.1);
+    expect(resultado!.nome, 'Meu Gato');
+    expect(resultado!.raca, 'Pelo Curto');
+  });
+
   testWidgets('centraliza verticalmente os textos de gênero e peso', (
     tester,
   ) async {

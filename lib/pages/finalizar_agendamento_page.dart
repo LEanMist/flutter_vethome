@@ -8,6 +8,7 @@ import 'package:flutter_vethome/services/cep_lookup_service.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:flutter_vethome/widgets/calendario.dart';
 import 'package:flutter_vethome/widgets/barra_rolagem.dart';
+import 'package:flutter_vethome/widgets/botao_estilizado.dart';
 import 'package:flutter_vethome/widgets/endereco.dart';
 import 'package:flutter_vethome/widgets/foto_pet.dart';
 import 'package:flutter_vethome/widgets/seletor_horario.dart';
@@ -221,6 +222,77 @@ class _FinalizarAgendamentoPageState extends State<FinalizarAgendamentoPage> {
 
 		setState(() => _salvando = true);
 		try {
+			var permitiaCancelamento = podeCancelarAgendamento(agendamento.data, agendamento.horario);
+			while (true) {
+				final limite = limiteCancelamentoAgendamento(agendamento.data, agendamento.horario);
+				final horarioLimite =
+						'${limite.hour.toString().padLeft(2, '0')}:${limite.minute.toString().padLeft(2, '0')}';
+				final confirmar = await showDialog<bool>(
+					context: context,
+					builder: (context) => AlertDialog(
+            backgroundColor: VetCores.rosaCard2,
+						title: Text(
+              'Confirmar agendamento',
+              style: GoogleFonts.comfortaa(
+                color: VetCores.marrom,
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+						content: Text(
+							permitiaCancelamento
+									? 'Você pode cancelar este agendamento antes de ${_formatarData(limite)} às $horarioLimite. Deseja continuar?'
+									: 'Este agendamento não poderá ser cancelado após finalizar. Tem certeza?',
+                  style: GoogleFonts.comfortaa(
+                    color: VetCores.marrom,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+						),
+            actions: [
+              BotaoEstilizado(
+                onPressed: () => Navigator.pop(context, false), 
+                texto: 'Voltar',
+                largura: 110,
+                altura: 30,
+                tamanhoFonte: 13,
+              ),
+              SizedBox(width: 8),
+              SizedBox(
+                width: 120,
+                height: 30,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: VetCores.marrom,
+                    foregroundColor: VetCores.branco,
+                  ),
+                  child: Text(
+                    'Confirmar',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.comfortaa(
+                      color: VetCores.branco,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+					),
+				);
+				if (!mounted || confirmar != true) return;
+				if (horarioJaPassou(agendamento.data, agendamento.horario)) {
+					_mostrarMensagem('Este horário já passou. Escolha outro horário.');
+					return;
+				}
+				if (permitiaCancelamento &&
+						!podeCancelarAgendamento(agendamento.data, agendamento.horario)) {
+					permitiaCancelamento = false;
+					continue;
+				}
+				break;
+			}
 			final salvo = await _agendamentoRepository.save(agendamento);
 			if (mounted) Navigator.of(context).pop(salvo);
 		} on HorarioOcupadoException catch (error) {

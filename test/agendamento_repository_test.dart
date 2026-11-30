@@ -44,9 +44,7 @@ void main() {
       final agendamento = _agendamento().copyWith(data: data, horario: '15:00');
       final salvo = await repository.save(agendamento);
       agora = DateTime(data.year, data.month, data.day, 15);
-      await repository.save(
-        salvo.copyWith(status: StatusAgendamento.cancelado),
-      );
+      await repository.save(salvo.copyWith(descricao: 'Atualizado'));
       await expectLater(
         repository.save(agendamento),
         throwsA(isA<HorarioPassadoException>()),
@@ -54,6 +52,46 @@ void main() {
       expect(await repository.findAll(), hasLength(1));
     },
   );
+
+  test('cancelamento respeita o limite exato, dono e histórico', () async {
+    final data = DateTime.now().add(const Duration(days: 2));
+    var agora = DateTime(data.year, data.month, data.day, 12, 29, 59);
+    final repository = InMemoryAgendamentoRepository(agora: () => agora);
+    final primeiro = await repository.save(
+      _agendamento().copyWith(data: data, horario: '13:00'),
+    );
+    await expectLater(
+      repository.cancelar(primeiro.id!, 'outro-usuario'),
+      throwsStateError,
+    );
+    final cancelado = await repository.cancelar(primeiro.id!, 'usuario-1');
+    expect(cancelado.status, StatusAgendamento.cancelado);
+    expect((await repository.findById(primeiro.id!))!.status, StatusAgendamento.cancelado);
+    expect(await repository.horariosOcupados(data), isEmpty);
+
+    final segundo = await repository.save(
+      _agendamento().copyWith(data: data, horario: '13:00'),
+    );
+    agora = DateTime(data.year, data.month, data.day, 12, 30);
+    await expectLater(
+      repository.cancelar(segundo.id!, 'usuario-1'),
+      throwsA(isA<CancelamentoIndisponivelException>()),
+    );
+    await expectLater(
+      repository.save(segundo.copyWith(status: StatusAgendamento.cancelado)),
+      throwsA(isA<CancelamentoIndisponivelException>()),
+    );
+    expect((await repository.findById(segundo.id!))!.status, StatusAgendamento.ativo);
+    expect(await repository.horariosOcupados(data), {'13:00'});
+  });
+
+  test('limite de cancelamento considera a virada do dia', () {
+    final data = DateTime(2030, 5, 10);
+    final limite = limiteCancelamentoAgendamento(data, '00:15');
+    expect(limite, DateTime(2030, 5, 9, 23, 45));
+    expect(podeCancelarAgendamento(data, '00:15', agora: limite.subtract(const Duration(seconds: 1))), isTrue);
+    expect(podeCancelarAgendamento(data, '00:15', agora: limite), isFalse);
+  });
 
   test('serializa dados do agendamento para armazenamento', () {
     final agendamento = _agendamento();

@@ -11,14 +11,28 @@ Em "Detalhes", são exibidos os dados do pet e o histórico de atendimentos
 ativos e concluídos; somente a lista de atendimentos rola.
 Em "Nova Consulta", o pet do perfil já fica selecionado; data, horário e
 serviços são escolhidos antes da confirmação do agendamento.
+Em "Vacinações", é possível organizar as vacinas do pet e informar,
+opcionalmente, a data de aplicação. A próxima data deve ser informada conforme
+orientação veterinária; não é calculada automaticamente. Agendamentos ativos
+da mesma vacina têm prioridade na exibição da próxima data e atendimentos
+concluídos atualizam a data aplicada. Sem próxima data, uma vacina aplicada
+aparece como "Aplicada", pois não é possível determinar se está em dia.
+Excluir uma vacina da lista não altera os agendamentos.
 O perfil lista os agendamentos ativos do pet. Eles passam a concluídos uma
 hora após o horário marcado, conforme o relógio do aparelho; os status são
 atualizados ao consultar os agendamentos.
+Um pet só pode ser excluído sem agendamentos ativos; seus atendimentos e nome
+permanecem no histórico, enquanto os dados estiverem em memória.
 Os dados são mantidos em memória e são perdidos ao reiniciar o aplicativo.
 
 Os horários que já começaram ficam indisponíveis para novos agendamentos,
 conforme o relógio do aparelho. Reservas ainda não são compartilhadas entre
 aparelhos.
+Na lista de agendamentos, toque em um atendimento para consultar seus dados
+ou cancelá-lo. O cancelamento é permitido somente antes do instante de 30
+minutos anteriores ao início; agendamentos cancelados permanecem no histórico.
+Antes de confirmar uma reserva, o aplicativo informa o prazo ou avisa que
+ela não poderá ser cancelada.
 
 ## Getting Started
 

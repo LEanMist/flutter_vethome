@@ -42,6 +42,7 @@ void main() {
           petRepository: InMemoryPetRepository(),
           onVoltar: () {},
           onPetAtualizado: () {},
+          onPetExcluido: () {},
         ),
       ),
     );

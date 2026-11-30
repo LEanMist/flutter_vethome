@@ -187,7 +187,7 @@ class CampoCadastro extends StatelessWidget {
                       color: const Color(0xFFFAD3D5),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: const Color(0xFFC08081).withValues(alpha: 0.80),
+                        color: VetCores.rosaEscuro.withValues(alpha: 0.80),
                         width: 3,
                       ),
                       boxShadow: const [

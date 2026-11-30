@@ -14,6 +14,75 @@ import 'package:flutter_vethome/widgets/calendario.dart';
 import 'package:flutter_vethome/widgets/etiqueta_perfil.dart';
 
 void main() {
+  testWidgets('abre detalhes e valida o prazo ao confirmar cancelamento', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final usuarios = InMemoryUsuarioRepository(incluirUsuarioTeste: true);
+    final usuarioId = usuarios.findAll().single.id!;
+    final pets = InMemoryPetRepository()..save(Pet(
+      id: 'pet',
+      usuarioId: usuarioId,
+      nome: 'Max',
+      tipo: PetType.cachorro,
+      genero: PetGenero.macho,
+      peso: 4,
+      dataNascimento: DateTime(2020),
+      raca: 'Poodle',
+    ));
+    final data = DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1));
+    var agora = DateTime(data.year, data.month, data.day, 12);
+    final repository = InMemoryAgendamentoRepository(agora: () => agora);
+    final salvo = await repository.save(Agendamento(
+      usuarioId: usuarioId,
+      petId: 'pet',
+      data: data,
+      horario: '13:00',
+      servicos: const [
+        ServicoAgendamento(id: 'exame', categoria: CategoriaServico.exames, nome: 'Hemograma'),
+        ServicoAgendamento(id: 'vacina', categoria: CategoriaServico.vacinas, nome: 'Antirrábica'),
+      ],
+      convenio: ConvenioAgendamento.petlove,
+      endereco: 'Rua Exemplo, 123',
+      descricao: 'Informações importantes',
+    ));
+    var notificacoes = 0;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: AgendamentoPage(
+      usuarioId: usuarioId,
+      usuarioRepository: usuarios,
+      petRepository: pets,
+      agendamentoRepository: repository,
+      onAgendamentoConcluido: () => notificacoes++,
+    ))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hemograma'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pet: Max'), findsOneWidget);
+    expect(find.text('Serviços: Hemograma, Antirrábica'), findsOneWidget);
+    expect(find.text('Convênio: PetLove'), findsOneWidget);
+    expect(find.text('Endereço: Rua Exemplo, 123'), findsOneWidget);
+    expect(find.text('Descrição: Informações importantes'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(find.text('Cancelar agendamento'));
+    await tester.pumpAndSettle();
+    agora = DateTime(data.year, data.month, data.day, 12, 30);
+    await tester.tap(find.text('Confirmar cancelamento'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Não foi possível cancelar:'), findsOneWidget);
+    expect((await repository.findById(salvo.id!))!.status, StatusAgendamento.ativo);
+    expect(notificacoes, 0);
+
+    agora = DateTime(data.year, data.month, data.day, 12, 29);
+    await tester.tap(find.text('Cancelar agendamento'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar cancelamento'));
+    await tester.pumpAndSettle();
+    expect((await repository.findById(salvo.id!))!.status, StatusAgendamento.cancelado);
+    expect(find.text('Hemograma'), findsNothing);
+    expect(notificacoes, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('remove concluídos automaticamente e mantém o histórico', (
     tester,
   ) async {

@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_vethome/models/pet.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:flutter_vethome/widgets/campo_cadastro.dart';
+import 'package:flutter_vethome/widgets/deletar.dart';
+import 'package:flutter_vethome/widgets/peso_pet.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_vethome/widgets/botao_estilizado.dart';
 
 class EditarPet extends StatefulWidget {
-  const EditarPet({super.key, required this.pet});
+  const EditarPet({super.key, required this.pet, this.onDeletar});
 
   final Pet pet;
+  final Future<void> Function()? onDeletar;
   @override
   State<EditarPet> createState() => _EditarPetState();
 }
@@ -22,6 +26,19 @@ class _EditarPetState extends State<EditarPet> {
   late PetGenero _generoSelecionado;
   late DateTime _dataNascimento;
   String? _erro;
+
+  Future<void> _confirmarExclusao() async {
+    final onDeletar = widget.onDeletar;
+    if (onDeletar == null) return;
+    final excluido = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => Deletar(pet: widget.pet, onDeletar: onDeletar),
+    );
+    if (mounted && excluido == true) {
+      Navigator.of(context).pop(ResultadoEditarPet.excluido);
+    }
+  }
 
   String _formatarData(DateTime data) =>
       '${data.day.toString().padLeft(2, '0')}/'
@@ -38,7 +55,7 @@ class _EditarPetState extends State<EditarPet> {
     _dataNascimento = pet.dataNascimento;
     _nome = TextEditingController(text: pet.nome);
     _genero = TextEditingController(text: _nomeGenero(pet.genero));
-    _peso = TextEditingController(text: pet.peso.toString());
+    _peso = TextEditingController(text: formatarPesoPet(pet.peso));
     _data = TextEditingController(text: _formatarData(pet.dataNascimento));
     _raca = TextEditingController(text: pet.raca);
   }
@@ -100,8 +117,8 @@ class _EditarPetState extends State<EditarPet> {
   }
 
   void _salvar() {
-    final peso = double.tryParse(_peso.text.trim().replaceAll(',', '.'));
-    if (peso == null || !peso.isFinite || peso <= 0) {
+    final peso = interpretarPesoPet(_peso.text);
+    if (peso == null) {
       setState(() => _erro = 'Informe um peso válido maior que zero.');
       return;
     }
@@ -116,6 +133,15 @@ class _EditarPetState extends State<EditarPet> {
       setState(() => _erro = pet.errors.first);
       return;
     }
+    final original = widget.pet;
+    if (pet.nome == original.nome &&
+        pet.genero == original.genero &&
+        pet.peso == original.peso &&
+        DateUtils.isSameDay(pet.dataNascimento, original.dataNascimento) &&
+        pet.raca == original.raca) {
+      setState(() => _erro = 'Nenhuma alteração foi feita.');
+      return;
+    }
     Navigator.of(context).pop(pet);
   }
 
@@ -126,6 +152,7 @@ class _EditarPetState extends State<EditarPet> {
     required bool compacto,
     VoidCallback? onTap,
     TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
     double? tamanhoIcone,
     double? tamanhoFonte,
     bool linhaUnica = false,
@@ -141,6 +168,7 @@ class _EditarPetState extends State<EditarPet> {
       fonteLabel: compacto ? 14 : 14,
       tamanhoFonteValor: tamanhoFonte ?? (compacto ? 15 : 14),
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       onTap: onTap,
       linhaUnica: linhaUnica,
       paddingTexto: tamanhoIcone == null
@@ -162,7 +190,6 @@ class _EditarPetState extends State<EditarPet> {
         final compacto =
             constraints.maxWidth < 500 || constraints.maxHeight < 700;
         final double larguraCampo = compacto ? 300 : 330;
-        final double alturaCampo = compacto ? 350 : 400;
         return AlertDialog(
           backgroundColor: VetCores.rosaCard2,
           insetPadding: const EdgeInsets.symmetric(
@@ -174,7 +201,6 @@ class _EditarPetState extends State<EditarPet> {
           ),
           content: SizedBox(
             width: larguraCampo,
-            height: alturaCampo,
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
               child: Column(
@@ -215,7 +241,7 @@ class _EditarPetState extends State<EditarPet> {
                           Expanded(
                             flex: 5,
                             child: _campo(
-                              'Peso',
+                              'Peso Kg',
                               _peso,
                               Icons.monitor_weight_outlined,
                               compacto: compacto,
@@ -225,6 +251,7 @@ class _EditarPetState extends State<EditarPet> {
                               keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true,
                               ),
+                              inputFormatters: [formatadorPesoPet],
                             ),
                           ),
                         ],
@@ -260,22 +287,37 @@ class _EditarPetState extends State<EditarPet> {
                 Flexible(
                   child: BotaoEstilizado(
                     texto: 'Excluir',
-                    largura: 125,
-                    altura: 49,
-                    tamanhoFonte: 16,
+                    largura: compacto ? 110 : 125,
+                    altura: compacto ? 40 : 49,
+                    tamanhoFonte: 15,
                     corFundo: VetCores.rosaCard2,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: widget.onDeletar == null
+                        ? null
+                        : _confirmarExclusao,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Flexible(
-                  child: ElevatedButton(
-                    onPressed: _salvar,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: VetCores.marrom,
-                      foregroundColor: VetCores.branco,
+                  child: SizedBox(
+                    width: compacto ? 100 : 125,
+                    height: compacto ? 40 : 49,
+                    child: ElevatedButton(
+                      key: const ValueKey('salvar-novo-endereco'),
+                      onPressed:  _salvar,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: VetCores.marrom,
+                        foregroundColor: VetCores.branco,
+                      ),
+                      child: Text(
+                        'Salvar',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.comfortaa(
+                          color: VetCores.branco,
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                    child: Text('Salvar', style: GoogleFonts.comfortaa()),
                   ),
                 ),
               ],
@@ -285,4 +327,7 @@ class _EditarPetState extends State<EditarPet> {
       },
     );
   }
+
 }
+
+enum ResultadoEditarPet { excluido }

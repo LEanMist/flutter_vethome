@@ -87,22 +87,58 @@ class _PerfilPage extends State<PerfilPage> {
     final novoNome = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Mudar Nome de Perfil'),
+        backgroundColor: VetCores.rosaCard,
+        title: Text(
+          'Mudar Nome de Perfil',
+          style: GoogleFonts.comfortaa(
+            color: VetCores.marrom,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         content: TextFormField(
           initialValue: usuario.nome,
-          autofocus: true,
           textCapitalization: TextCapitalization.words,
+          style: GoogleFonts.comfortaa(
+            color: VetCores.marrom,
+            fontWeight: FontWeight.bold,
+          ),
           onChanged: (value) => nomeEditado = value,
-          decoration: const InputDecoration(labelText: 'Nome'),
+          decoration: InputDecoration(
+            labelText: 'Nome:',
+            labelStyle: GoogleFonts.comfortaa(
+              color: VetCores.marrom,
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
+            ),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
+            style: TextButton.styleFrom(
+              foregroundColor: VetCores.marrom,
+            ),
+            child: Text(
+              'Cancelar',
+              style: GoogleFonts.comfortaa(
+                color: VetCores.marrom,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, nomeEditado),
-            child: const Text('Confirmar'),
+            style: FilledButton.styleFrom(
+              backgroundColor: VetCores.marrom,
+              foregroundColor: VetCores.branco,
+            ),
+            child: Text(
+              'Confirmar',
+              style: GoogleFonts.comfortaa(
+                color: VetCores.branco,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
         ],
       ),

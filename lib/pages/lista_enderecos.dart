@@ -428,7 +428,7 @@ class _ListaEnderecosState extends State<ListaEnderecos> {
                                               Flexible(
                                                 child: BotaoEstilizado(
                                                   texto: 'Editar',
-                                                  largura: 96,
+                                                  largura: 100,
                                                   altura: 40,
                                                   tamanhoFonte: 15,
                                                   corFundo: VetCores.branco50,
@@ -443,7 +443,7 @@ class _ListaEnderecosState extends State<ListaEnderecos> {
                                               const SizedBox(width: 8),
                                               Flexible(
                                                 child: SizedBox(
-                                                  width: 96,
+                                                  width: 100,
                                                   height: 40,
                                                   child: ElevatedButton(
                                                     onPressed: () => _deletar(

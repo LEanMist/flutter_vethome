@@ -8,6 +8,23 @@ import 'package:flutter_vethome/repositories/usuario_repository.dart';
 import 'package:flutter_vethome/services/cep_lookup_service.dart';
 
 void main() {
+  testWidgets('cadastro filtra espaços nas credenciais e aceita apenas dígitos no número', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: InformacoesCadastroPage()));
+    for (final index in [11, 12, 13, 14]) {
+      final campo = find.byType(TextField).at(index);
+      await tester.ensureVisible(campo);
+      await tester.enterText(campo, '  Ab c1\t');
+      expect(tester.widget<TextField>(campo).controller!.text, 'Abc1');
+    }
+    final numero = find.byType(TextField).at(8);
+    await tester.ensureVisible(numero);
+    await tester.enterText(numero, '12a -3');
+    final campoNumero = tester.widget<TextField>(numero);
+    expect(campoNumero.keyboardType, TextInputType.number);
+    expect(campoNumero.controller!.text, '123');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('password focus border fills the complete field height', (
     tester,
   ) async {

@@ -5,6 +5,7 @@ import 'package:flutter_vethome/pages/carregamento.dart';
 import 'package:flutter_vethome/repositories/pet_repository.dart';
 import 'package:flutter_vethome/widgets/botao_cadastrar.dart';
 import 'package:flutter_vethome/widgets/campo_cadastro.dart';
+import 'package:flutter_vethome/widgets/peso_pet.dart';
 
 class CadastroPetPage extends StatefulWidget {
   const CadastroPetPage({
@@ -143,14 +144,29 @@ class _CadastroPetPage extends State<CadastroPetPage> {
   }
 
   void _cadastrar() {
+    final peso = interpretarPesoPet(pesoController.text);
+    if (peso == null) {
+      const erro = 'Peso deve ser maior que zero.';
+      setState(() => _errors[erro] = erro);
+      _showError(erro);
+      return;
+    }
+    if (_genero == null || _dataNascimento == null) {
+      _showError(
+        _genero == null
+            ? 'Selecione o gênero do pet.'
+            : 'Selecione a data de nascimento do pet.',
+      );
+      return;
+    }
     final pet = Pet(
       usuarioId: widget.usuarioId,
       tipo: _tipo ?? PetType.outro,
-      nome: nomeController.text,
-      genero: _genero ?? PetGenero.macho,
-      peso: double.tryParse(pesoController.text) ?? 0,
-      dataNascimento: _dataNascimento ?? DateTime.now(),
-      raca: racaController.text,
+      nome: nomeController.text.trim(),
+      genero: _genero!,
+      peso: peso,
+      dataNascimento: _dataNascimento!,
+      raca: racaController.text.trim(),
     );
 
     final errors = pet.errors;
@@ -319,7 +335,7 @@ class _CadastroPetPage extends State<CadastroPetPage> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: CampoCadastro(
-                                    titulo: 'Peso',
+                                    titulo: 'Peso Kg',
                                     icone: Icons.monitor_weight,
                                     altura: alturaCampos,
                                     largura: double.infinity,
@@ -327,6 +343,11 @@ class _CadastroPetPage extends State<CadastroPetPage> {
                                     tamanhoIconeInterno: tamanhoIconeInterno,
                                     fonteLabel: fonteLabel,
                                     controller: pesoController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    inputFormatters: [formatadorPesoPet],
                                     errorText:
                                         _errors['Peso deve ser maior que zero.'],
                                     onChanged: (_) => _errors.remove(

@@ -557,6 +557,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('salvar-agendamento')));
     await tester.pumpAndSettle();
+    await _confirmarAgendamento(tester);
     expect(
       (await agendamentos.findAll()).single.endereco,
       endereco.enderecoCompleto,
@@ -622,6 +623,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('salvar-agendamento')));
     await tester.pumpAndSettle();
+    await _confirmarAgendamento(tester);
     expect(
       (await agendamentos.findAll()).single.endereco,
       contains('Rua Nova'),
@@ -664,6 +666,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('salvar-agendamento')));
     await tester.pumpAndSettle();
+    await _confirmarAgendamento(tester);
     expect((await repository.findAll()).single.horario, '14:00');
     expect(tester.takeException(), isNull);
   });
@@ -685,6 +688,39 @@ void main() {
     );
     expect(await repository.findAll(), isEmpty);
     expect(find.byType(FinalizarAgendamentoPage), findsOneWidget);
+  });
+
+  testWidgets('informa prazo antes de confirmar e permite voltar sem salvar', (tester) async {
+    final repository = await _abrirFinalizacao(tester);
+    final data = DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1));
+    await tester.tap(find.byKey(const ValueKey('salvar-agendamento')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('antes de ${_formatarData(data)} às 11:30'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Voltar').last);
+    await tester.pumpAndSettle();
+    expect(await repository.findAll(), isEmpty);
+    await tester.tap(find.byKey(const ValueKey('salvar-agendamento')));
+    await tester.pumpAndSettle();
+    await _confirmarAgendamento(tester);
+    expect(await repository.findAll(), hasLength(1));
+  });
+
+  testWidgets('avisa quando a reserva já não poderá ser cancelada', (tester) async {
+    final inicio = DateTime.now().add(const Duration(minutes: 20));
+    final horario = '${inicio.hour.toString().padLeft(2, '0')}:${inicio.minute.toString().padLeft(2, '0')}';
+    final repository = await _abrirFinalizacao(tester, data: inicio, horario: horario);
+    await tester.tap(find.byKey(const ValueKey('salvar-agendamento')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Este agendamento não poderá ser cancelado após finalizar. Tem certeza?'),
+      findsOneWidget,
+    );
+    expect(await repository.findAll(), isEmpty);
+    await _confirmarAgendamento(tester);
+    expect(await repository.findAll(), hasLength(1));
   });
 
   testWidgets('impede salvar horário reservado durante o rascunho', (
@@ -709,6 +745,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('salvar-agendamento')));
     await tester.pumpAndSettle();
+    await _confirmarAgendamento(tester);
     expect(
       find.text('Este horário já foi agendado. Escolha outro horário.'),
       findsOneWidget,
@@ -727,6 +764,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('salvar-agendamento')));
     await tester.pumpAndSettle();
+    await _confirmarAgendamento(tester);
     expect(await repository.findAll(), hasLength(2));
   });
 
@@ -820,12 +858,18 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('salvar-agendamento')));
       await tester.pumpAndSettle();
+      await _confirmarAgendamento(tester);
       final salvo = (await repository.findAll()).single;
       expect(salvo.data, data);
       expect(salvo.horario, '16:00');
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+Future<void> _confirmarAgendamento(WidgetTester tester) async {
+  await tester.tap(find.text('Confirmar'));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _escolherData(WidgetTester tester, DateTime data) async {

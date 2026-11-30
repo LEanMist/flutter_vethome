@@ -12,6 +12,7 @@ class BotaoEstilizado extends StatelessWidget {
     this.altura = 64,
     this.tamanhoFonte = 24,
     this.corFundo = VetCores.rosaFundo,
+    this.corToque = VetCores.branco,
     this.mostrarSombra = true,
   }) : assert(largura > 0),
        assert(altura > 0),
@@ -23,6 +24,7 @@ class BotaoEstilizado extends StatelessWidget {
   final double altura;
   final double tamanhoFonte;
   final Color corFundo;
+  final Color corToque;
   final bool mostrarSombra;
 
   @override
@@ -45,34 +47,32 @@ class BotaoEstilizado extends StatelessWidget {
           : null,
         ),
         child: CustomPaint(
-          foregroundPainter: const _ContornoBotaoPainter(),
+          foregroundPainter: _ContornoBotaoPainter(),
           child: Material(
             color: Colors.transparent,
-            shape: const StadiumBorder(),
+            shape: StadiumBorder(),
             clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onPressed,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    texto,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.comfortaa(
-                      color: VetCores.marrom,
-                      fontSize: tamanhoFonte,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+            child: ElevatedButton(
+              onPressed: onPressed,
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: corFundo,
+                  foregroundColor: corToque,
+                ),
+              child: Text(
+                texto,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.comfortaa(
+                  color: VetCores.marrom,
+                  fontSize: tamanhoFonte,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
           ),
         ),
       ),
-    );
+    ); 
   }
 }
 

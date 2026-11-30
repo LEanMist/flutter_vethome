@@ -7,6 +7,7 @@ class DashedCircle extends StatelessWidget {
     required this.size,
     required this.color,
     required this.strokeWidth,
+    required this.linhas,
     this.child,
   });
 
@@ -14,6 +15,7 @@ class DashedCircle extends StatelessWidget {
   final Color color;
   final double strokeWidth;
   final Widget? child;
+  final int linhas;
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +25,7 @@ class DashedCircle extends StatelessWidget {
         foregroundPainter: _DashedCirclePainter(
           color: color,
           strokeWidth: strokeWidth,
+          linhas: linhas,
         ),
         child: child,
       ),
@@ -34,10 +37,12 @@ class _DashedCirclePainter extends CustomPainter {
   const _DashedCirclePainter({
     required this.color,
     required this.strokeWidth,
+    required this.linhas,
   });
 
   final Color color;
   final double strokeWidth;
+  final int linhas;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -53,8 +58,8 @@ class _DashedCirclePainter extends CustomPainter {
       radius: radius,
     );
 
-    const int dashes = 21;
-    const double sweep = 2 * math.pi / dashes;
+    final int dashes = linhas;
+    final double sweep = 2 * math.pi / dashes;
 
     for (int i = 0; i < dashes; i++) {
       canvas.drawArc(rect, i * sweep, sweep * 0.5, false, paint);

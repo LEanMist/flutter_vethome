@@ -34,6 +34,12 @@ bool horarioJaPassou(DateTime data, String horario, {DateTime? agora}) {
   return !dataHoraAgendamento(data, horario).isAfter(agora ?? DateTime.now());
 }
 
+DateTime limiteCancelamentoAgendamento(DateTime data, String horario) =>
+    dataHoraAgendamento(data, horario).subtract(const Duration(minutes: 30));
+
+bool podeCancelarAgendamento(DateTime data, String horario, {DateTime? agora}) =>
+    (agora ?? DateTime.now()).isBefore(limiteCancelamentoAgendamento(data, horario));
+
 class ServicoAgendamento {
   const ServicoAgendamento({
     required this.id,

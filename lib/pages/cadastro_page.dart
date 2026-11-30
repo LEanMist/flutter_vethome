@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_vethome/models/usuario.dart';
 import 'package:flutter_vethome/pages/carregamento.dart';
@@ -403,6 +404,7 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
               required TextEditingController controller,
               required String errorKey,
               TextInputType keyboardType = TextInputType.text,
+              List<TextInputFormatter>? inputFormatters,
               TextCapitalization textCapitalization = TextCapitalization.none,
               bool obscureText = false,
               VoidCallback? onTap,
@@ -420,6 +422,7 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
                 controller: controller,
                 errorText: _errors[errorKey],
                 keyboardType: keyboardType,
+                inputFormatters: inputFormatters,
                 textCapitalization: textCapitalization,
                 obscureText: obscureText,
                 onTap: onTap,
@@ -534,6 +537,8 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
                 icone: Icons.numbers,
                 controller: _numeroController,
                 errorKey: 'numero',
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               ),
               SizedBox(height: espacamentoCampos),
               campo(
@@ -557,6 +562,7 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
                 controller: _emailController,
                 errorKey: 'email',
                 keyboardType: TextInputType.emailAddress,
+                inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
                 limparErros: ['confirmarEmail'],
               ),
               SizedBox(height: espacamentoCampos),
@@ -566,6 +572,7 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
                 controller: _confirmarEmailController,
                 errorKey: 'confirmarEmail',
                 keyboardType: TextInputType.emailAddress,
+                inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
               ),
               SizedBox(height: espacamentoCampos),
               campo(
@@ -573,6 +580,7 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
                 icone: Icons.lock,
                 controller: _senhaController,
                 errorKey: 'senha',
+                inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
                 obscureText: true,
                 limparErros: ['confirmarSenha'],
               ),
@@ -582,6 +590,7 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
                 icone: Icons.lock,
                 controller: _confirmarSenhaController,
                 errorKey: 'confirmarSenha',
+                inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
                 obscureText: true,
               ),
             ];
