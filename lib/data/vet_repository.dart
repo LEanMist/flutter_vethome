@@ -1,474 +1,132 @@
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart'
-    show ValueListenable, ValueNotifier, debugPrint;
+import 'package:flutter/foundation.dart' show ValueListenable;
 
 import '../models/pet_model.dart';
-import '../models/service_catalog.dart';
 import '../models/vet_models.dart';
 import '../models/saved_address.dart';
 import '../core/utils/pet_images.dart';
 import '../core/utils/pet_photo.dart';
 import '../core/utils/form_fields.dart';
 import '../core/utils/formatters.dart';
-import '../core/utils/date_parse.dart';
+import '../core/utils/date_parser.dart';
+import 'agendamento_repository.dart';
+import 'chat_repository.dart';
+import 'local/local_persistence.dart';
 import 'local/local_storage.dart';
+import 'local/persistence_exceptions.dart';
 import 'pet_repository.dart';
 import 'session.dart';
+import 'vacina_repository.dart';
 
-class LocalProfileConflictException implements Exception {
-  const LocalProfileConflictException();
-}
-
-class PersistenceClearingException implements Exception {
-  const PersistenceClearingException();
-
-  @override
-  String toString() =>
-      'Aguarde a exclusão dos dados locais terminar antes de alterar o perfil.';
-}
+// As telas importam as exceções daqui; mantém o caminho antigo funcionando.
+export 'local/persistence_exceptions.dart';
 
 /// Interface de dados das telas, com snapshot local após cada mutação suportada.
 class VetRepository {
   VetRepository._();
 
-  static LocalStorage? _storage;
-  static LocalStorage? _lastLocal;
-  // Último estado persistível validado; base para reverter mutações inválidas.
-  static LocalState? _lastValid;
-  static Future<bool> _pendingSave = Future.value(true);
-  static Future<bool>? _pendingRetry;
-  static int _saveSequence = 0;
-  static int _repositoryVersion = 0;
-  static int _reloadRequestSequence = 0;
-  static int _initializeRequestSequence = 0;
-  static bool _clearInProgress = false;
-  static final _unsavedChanges = ValueNotifier(false);
-  static final _savingChanges = ValueNotifier(false);
-  static Object? lastPersistenceError;
-  static LocalLoadStatus _persistenceStatus = LocalLoadStatus.empty;
+  // Persistência local: a mecânica está em [LocalPersistence]. Estes acessos
+  // existem para as telas e testes que ainda usam VetRepository.
+  static LocalLoadStatus get persistenceStatus =>
+      LocalPersistence.persistenceStatus;
+  static ValueListenable<bool> get unsavedChanges =>
+      LocalPersistence.unsavedChanges;
+  static ValueListenable<bool> get savingChanges =>
+      LocalPersistence.savingChanges;
+  static bool get persistenceBlocked => LocalPersistence.persistenceBlocked;
 
-  static LocalLoadStatus get persistenceStatus => _persistenceStatus;
-  static ValueListenable<bool> get unsavedChanges => _unsavedChanges;
-  static ValueListenable<bool> get savingChanges => _savingChanges;
-
-  static bool get persistenceBlocked =>
-      _persistenceStatus == LocalLoadStatus.invalid ||
-      _persistenceStatus == LocalLoadStatus.unavailable;
+  static Object? get lastPersistenceError =>
+      LocalPersistence.lastPersistenceError;
+  static set lastPersistenceError(Object? value) =>
+      LocalPersistence.lastPersistenceError = value;
 
   /// Deve terminar antes de runApp. Também permite simular reinício nos testes.
-  static Future<void> initialize({LocalStorage? storage}) async {
-    final requestSequence = ++_initializeRequestSequence;
-    final repositoryVersion = _repositoryVersion;
-    if (_clearInProgress) return;
-
-    await flush();
-    if (requestSequence != _initializeRequestSequence ||
-        repositoryVersion != _repositoryVersion ||
-        _clearInProgress ||
-        _savingChanges.value ||
-        _unsavedChanges.value) {
-      return;
-    }
-
-    final local = storage ?? LocalStorage();
-    final result = await local.load();
-    if (requestSequence != _initializeRequestSequence ||
-        repositoryVersion != _repositoryVersion ||
-        _clearInProgress ||
-        _savingChanges.value ||
-        _unsavedChanges.value) {
-      return;
-    }
-
-    _applyLoadResult(local, result);
-  }
+  static Future<void> initialize({LocalStorage? storage}) =>
+      LocalPersistence.initialize(storage: storage);
 
   /// Substitui o estado desta sessão pela revisão salva por outra janela.
-  /// Em caso de falha, conserva a sessão atual e suas alterações pendentes.
-  static Future<bool> reloadLatestAfterConflict() async {
-    if (lastPersistenceError is! LocalStorageConflictException ||
-        _savingChanges.value ||
-        _clearInProgress) {
-      return false;
-    }
+  static Future<bool> reloadLatestAfterConflict() =>
+      LocalPersistence.reloadLatestAfterConflict();
 
-    final previousLocal = _lastLocal;
-    if (previousLocal == null) return false;
-    final repositoryVersion = _repositoryVersion;
-    final requestSequence = ++_reloadRequestSequence;
-    final local = previousLocal.createReloadInstance();
-    final result = await local.load();
-    if (result.status == LocalLoadStatus.invalid ||
-        result.status == LocalLoadStatus.unavailable) {
-      return false;
-    }
-    // A sessão pode mudar enquanto a leitura aguarda o armazenamento. Não deixe
-    // um snapshot antigo sobrescrever mutações, exclusões ou outra recarga.
-    if (requestSequence != _reloadRequestSequence ||
-        repositoryVersion != _repositoryVersion ||
-        _savingChanges.value ||
-        _clearInProgress ||
-        !identical(_lastLocal, previousLocal) ||
-        lastPersistenceError is! LocalStorageConflictException) {
-      return false;
-    }
-    _applyLoadResult(local, result);
-    return true;
-  }
-
-  static void _applyLoadResult(LocalStorage local, LocalLoadResult result) {
-    _repositoryVersion++;
-    _storage = null;
-    _lastLocal = local;
-    _lastValid = null;
-    final state = result.state;
-    clientName = state?.client.name ?? 'Liminha';
-    clientBirthDate = state?.client.birthDate ?? DateTime(2007, 2, 5);
-    clientAddress = state?.client.address ?? '';
-    clientPhone = state?.client.phone ?? '';
-    clientEmail = state?.client.email ?? '';
-    clientGender = state?.client.gender ?? '';
-    clientGenderCustom = state?.client.genderCustom ?? '';
-    clientPhotoBase64 = state?.client.photoBase64;
-    addresses
-      ..clear()
-      ..addAll(state?.client.addresses ?? []);
-    clientPhotoPath = null;
-    clientPhotoBytes = null;
-    selectedPetId = null;
-    pets
-      ..clear()
-      ..addAll(state?.pets ?? _demoPets());
-    _novosAgendamentos
-      ..clear()
-      ..addAll(state?.appointments ?? {});
-    _vaccines
-      ..clear()
-      ..addAll(state?.vaccinations ?? {});
-    _vaccinationDemoDismissedPetIds
-      ..clear()
-      ..addAll(state?.vaccinationDemoDismissedPetIds ?? const {});
-    _persistenceStatus = result.status;
-    lastPersistenceError = persistenceBlocked ? result.error : null;
-    _pendingSave = Future.value(!persistenceBlocked);
-    _storage = persistenceBlocked ? null : local;
-    _lastValid = _storage == null ? null : _buildState();
-    _unsavedChanges.value = false;
-    _savingChanges.value = false;
-  }
-
-  /// Nova leitura pelo fluxo de [initialize], só quando o armazenamento estava
-  /// indisponível. Não grava nada; snapshot inválido continua bloqueado.
-  static Future<void> retryInitialization() async {
-    if (_persistenceStatus != LocalLoadStatus.unavailable) return;
-    await initialize(storage: _lastLocal);
-  }
+  static Future<void> retryInitialization() =>
+      LocalPersistence.retryInitialization();
 
   /// Aguarda a fila; false indica falha, sem lançar erro assíncrono nas telas.
-  static Future<bool> flush() => _pendingSave;
+  static Future<bool> flush() => LocalPersistence.flush();
 
   /// Remove o snapshot local e retorna à demonstração padrão em memória.
-  /// Dados demonstrativos não são gravados novamente até a próxima alteração.
-  static Future<bool> clearLocalData() async {
-    final storage = _lastLocal;
-    if (storage == null || _clearInProgress) return false;
-    _clearInProgress = true;
-    // Invalida qualquer recarga assíncrona iniciada antes da exclusão.
-    _repositoryVersion++;
-    try {
-      // Bloqueia novas mutações antes de esperar a fila, para que nenhuma
-      // gravação posterior possa recriar o snapshot depois do tombstone.
-      await flush();
-      try {
-        await storage.clear();
-      } catch (error) {
-        lastPersistenceError = error;
-        return false;
-      }
-
-      clientName = 'Liminha';
-      clientBirthDate = DateTime(2007, 2, 5);
-      clientAddress = '';
-      clientPhone = '';
-      clientEmail = '';
-      clientGender = '';
-      clientGenderCustom = '';
-      clientPhotoBase64 = null;
-      clientPhotoPath = null;
-      clientPhotoBytes = null;
-      addresses.clear();
-      selectedPetId = null;
-      pets
-        ..clear()
-        ..addAll(_demoPets());
-      _novosAgendamentos.clear();
-      _vaccines.clear();
-      _vaccinationDemoDismissedPetIds.clear();
-
-      _storage = storage;
-      _lastValid = null;
-      _pendingSave = Future.value(true);
-      _pendingRetry = null;
-      _persistenceStatus = LocalLoadStatus.empty;
-      lastPersistenceError = null;
-      _unsavedChanges.value = false;
-      _savingChanges.value = false;
-      return true;
-    } finally {
-      _clearInProgress = false;
-    }
-  }
+  static Future<bool> clearLocalData() => LocalPersistence.clearLocalData();
 
   /// Tenta gravar o último estado válido sem reaplicar a ação que o gerou.
-  static Future<bool> retrySave() {
-    final retry = _pendingRetry;
-    if (retry != null) return retry;
-    if (_clearInProgress) return Future<bool>.value(false);
-    final storage = _storage;
-    final state = _lastValid;
-    if (storage == null || state == null || !_unsavedChanges.value) {
-      return flush();
-    }
-    _queueSave(storage, state, onlyAfterFailure: true);
-    return _pendingRetry = flush().whenComplete(() => _pendingRetry = null);
-  }
+  static Future<bool> retrySave() => LocalPersistence.retrySave();
 
-  static void _ensurePersistenceWritable() {
-    if (_clearInProgress) {
-      throw const PersistenceClearingException();
-    }
-    if (persistenceBlocked) {
-      throw const PersistenceBlockedException();
-    }
-  }
+  static void _ensurePersistenceWritable() => LocalPersistence.ensureWritable();
 
-  static LocalState _buildState() => LocalState(
-    client: ClientData(
-      name: clientName,
-      birthDate: clientBirthDate,
-      address: clientAddress,
-      phone: clientPhone,
-      email: clientEmail,
-      gender: clientGender,
-      genderCustom: clientGenderCustom,
-      photoBase64: clientPhotoBase64,
-      addresses: List.of(addresses),
-    ),
-    pets: List.of(pets),
-    appointments: {
-      for (final entry in _novosAgendamentos.entries)
-        entry.key: List.of(entry.value),
-    },
-    vaccinations: {
-      for (final entry in _vaccines.entries) entry.key: List.of(entry.value),
-    },
-    vaccinationDemoDismissedPetIds: Set.of(_vaccinationDemoDismissedPetIds),
-  );
+  static void _save() => LocalPersistence.save();
 
-  static void _restore(LocalState state) {
-    clientName = state.client.name;
-    clientBirthDate = state.client.birthDate;
-    clientAddress = state.client.address;
-    clientPhone = state.client.phone;
-    clientEmail = state.client.email;
-    clientGender = state.client.gender;
-    clientGenderCustom = state.client.genderCustom;
-    clientPhotoBase64 = state.client.photoBase64;
-    addresses
-      ..clear()
-      ..addAll(state.client.addresses);
-    pets
-      ..clear()
-      ..addAll(state.pets);
-    _novosAgendamentos
-      ..clear()
-      ..addAll({
-        for (final entry in state.appointments.entries)
-          entry.key: List.of(entry.value),
-      });
-    _vaccines
-      ..clear()
-      ..addAll({
-        for (final entry in state.vaccinations.entries)
-          entry.key: List.of(entry.value),
-      });
-    _vaccinationDemoDismissedPetIds
-      ..clear()
-      ..addAll(state.vaccinationDemoDismissedPetIds);
-  }
+  // Dados do cliente: a fonte única é [Session]. Estes acessos existem para
+  // as telas e testes que ainda usam VetRepository.
+  static String get clientName => Session.clientName;
+  static set clientName(String value) => Session.clientName = value;
 
-  static void _save() {
-    _ensurePersistenceWritable();
-    final storage = _storage;
-    // Testes/telas isolados continuam podendo usar o repositório em memória.
-    if (storage == null) return;
-    final state = _buildState();
-    try {
-      state.toValidatedJson();
-    } catch (error) {
-      // Mutação inválida: devolve a memória ao último estado validado.
-      final rollback = _lastValid;
-      if (rollback != null) _restore(rollback);
-      lastPersistenceError = error;
-      debugPrint('VetHome: mutação revertida por snapshot inválido.');
-      rethrow;
-    }
-    _lastValid = state;
-    _queueSave(storage, state);
-  }
+  static DateTime get clientBirthDate => Session.clientBirthDate;
+  static set clientBirthDate(DateTime value) =>
+      Session.clientBirthDate = value;
 
-  static void _queueSave(
-    LocalStorage storage,
-    LocalState state, {
-    bool onlyAfterFailure = false,
-  }) {
-    // Captura cada estado e serializa as gravações para evitar inversão de ordem.
-    final sequence = ++_saveSequence;
-    _repositoryVersion++;
-    _unsavedChanges.value = true;
-    _savingChanges.value = true;
-    _pendingSave = _pendingSave.then((previousSaved) async {
-      if (onlyAfterFailure && previousSaved) {
-        if (sequence == _saveSequence) {
-          _savingChanges.value = false;
-          _unsavedChanges.value = false;
-        }
-        return true;
-      }
-      try {
-        await storage.save(state);
-        lastPersistenceError = null;
-        if (sequence == _saveSequence) {
-          _savingChanges.value = false;
-          _unsavedChanges.value = false;
-        }
-        return true;
-      } catch (error) {
-        lastPersistenceError = error;
-        if (sequence == _saveSequence) {
-          _savingChanges.value = false;
-          _unsavedChanges.value = true;
-        }
-        debugPrint('VetHome: falha ao salvar estado local.');
-        return false;
-      }
-    });
-  }
+  static String get clientEmail => Session.clientEmail;
+  static set clientEmail(String value) => Session.clientEmail = value;
 
-  static String clientName = 'Liminha';
-  static DateTime clientBirthDate = DateTime(2007, 2, 5);
-  static String clientEmail = '';
-  static String clientAddress = '';
-  static String clientPhone = '';
-  static String clientGender = '';
-  static String clientGenderCustom = '';
-  static String? clientPhotoBase64;
-  static final List<SavedAddress> addresses = [];
-  static String? clientPhotoPath;
+  static String get clientAddress => Session.clientAddress;
+  static set clientAddress(String value) => Session.clientAddress = value;
+
+  static String get clientPhone => Session.clientPhone;
+  static set clientPhone(String value) => Session.clientPhone = value;
+
+  static String get clientGender => Session.clientGender;
+  static set clientGender(String value) => Session.clientGender = value;
+
+  static String get clientGenderCustom => Session.clientGenderCustom;
+  static set clientGenderCustom(String value) =>
+      Session.clientGenderCustom = value;
+
+  static String? get clientPhotoBase64 => Session.clientPhotoBase64;
+  static set clientPhotoBase64(String? value) =>
+      Session.clientPhotoBase64 = value;
+
+  static String? get clientPhotoPath => Session.clientPhotoPath;
+  static set clientPhotoPath(String? value) => Session.clientPhotoPath = value;
+
   // No Web, o caminho do picker é temporário; conserva a foto nesta sessão.
-  static Uint8List? clientPhotoBytes;
-  static String? selectedPetId;
+  static Uint8List? get clientPhotoBytes => Session.clientPhotoBytes;
+  static set clientPhotoBytes(Uint8List? value) =>
+      Session.clientPhotoBytes = value;
 
-  static PetModel? petById(String id) =>
-      pets.where((pet) => pet.id == id).firstOrNull;
+  static List<SavedAddress> get addresses => Session.addresses;
 
-  static PetModel? get selectedPet =>
-      (selectedPetId == null ? null : petById(selectedPetId!)) ??
-      pets.firstOrNull;
+  // Pets: a fonte única é [PetRepository].
+  static List<PetModel> get pets => PetRepository.pets;
+
+  static String? get selectedPetId => PetRepository.selectedPetId;
+  static set selectedPetId(String? value) =>
+      PetRepository.selectedPetId = value;
+
+  static PetModel? petById(String id) => PetRepository.petById(id);
+
+  static PetModel? get selectedPet => PetRepository.selectedPet;
 
   // Compatibilidade com as telas antigas; a seleção é armazenada por ID.
-  static int get selectedPetIndex =>
-      pets.indexWhere((pet) => pet.id == selectedPet?.id);
+  static int get selectedPetIndex => PetRepository.selectedPetIndex;
+  static set selectedPetIndex(int index) =>
+      PetRepository.selectedPetIndex = index;
 
-  static set selectedPetIndex(int index) {
-    selectedPetId = index >= 0 && index < pets.length ? pets[index].id : null;
-  }
 
-  static final List<PetModel> pets = _demoPets();
+  // O nome precisa continuar const: chat_page o usa em uma constante.
+  static const contactVeterinarianName = ChatRepository.contactVeterinarianName;
 
-  static List<PetModel> _demoPets() => [
-    PetModel(
-      id: 'pet-demo-1',
-      name: 'Fernando',
-      imagePath: PetImages.dog,
-      description: _petSummary('Cachorro', 14, true),
-      species: 'Cachorro',
-      sex: 'M',
-      weightKg: 24,
-      birthDate: DateTime(2012, 3, 23),
-      breed: 'Lulu-da-Pomerânia',
-      neutered: true,
-    ),
-    PetModel(
-      id: 'pet-demo-2',
-      name: 'Kelly',
-      imagePath: PetImages.cat,
-      description: _petSummary('Gato', 2, false),
-      species: 'Gato',
-      sex: 'Fêmea',
-      weightKg: 4.2,
-      breed: 'Sem raça definida',
-      neutered: false,
-      ageYears: 2,
-    ),
-    PetModel(
-      id: 'pet-demo-3',
-      name: 'Escarola',
-      imagePath: PetImages.dog,
-      description: _petSummary('Cachorro', 6, true),
-      species: 'Cachorro',
-      sex: 'Fêmea',
-      weightKg: 18,
-      breed: 'Sem raça definida',
-      neutered: true,
-      ageYears: 6,
-    ),
-    PetModel(
-      id: 'pet-demo-4',
-      name: 'Eduardido',
-      imagePath: PetImages.cat,
-      description: _petSummary('Gato', 1, false),
-      species: 'Gato',
-      sex: 'Macho',
-      weightKg: 3.4,
-      breed: 'Sem raça definida',
-      neutered: false,
-      ageYears: 1,
-    ),
-  ];
+  static List<ChatMessage> get chatMessages => ChatRepository.messages;
 
-  static const PetProfile _padrao = PetProfile(
-    especie: 'Cachorro',
-    idadeAnos: 4,
-    castrado: true,
-    pesoKg: 12.5,
-  );
-
-  static final Map<String, List<Agendamento>> _novosAgendamentos = {};
-
-  static const contactVeterinarianName = 'Gabriela Falcão';
-  static final List<ChatMessage> chatMessages = [
-    const ChatMessage(
-      fromClient: false,
-      text: 'Olá! Como está seu pet depois da última consulta?',
-    ),
-    const ChatMessage(
-      fromClient: true,
-      text: 'Está ótimo, comendo bem e brincando.',
-    ),
-    const ChatMessage(
-      fromClient: false,
-      text: 'Que bom! Lembre-se de agendar o retorno.',
-    ),
-  ];
-
-  static void sendChatMessage(String text) {
-    final message = text.trim();
-    if (message.isNotEmpty) {
-      chatMessages.add(ChatMessage(fromClient: true, text: message));
-    }
-  }
+  static void sendChatMessage(String text) => ChatRepository.enviar(text);
 
   static PetProfile perfil(String petId) => PetRepository.perfil(petId);
 
@@ -479,25 +137,12 @@ class VetRepository {
       !hasDifferentLocalClientEmail(email);
 
   /// Esta demonstração mantém um único perfil local por instalação.
-  static bool hasDifferentLocalClientEmail(String? email) {
-    final current = clientEmail.trim().toLowerCase();
-    final incoming = email?.trim().toLowerCase() ?? '';
-    return current.isNotEmpty && incoming.isNotEmpty && current != incoming;
-  }
+  static bool hasDifferentLocalClientEmail(String? email) =>
+      Session.hasDifferentLocalClientEmail(email);
 
   /// Detecta uma tentativa de trocar o perfil sem fornecer o e-mail salvo.
-  /// Atualizações parciais sem nome continuam permitidas para o perfil atual.
-  static bool hasLocalClientIdentityConflict({String? email, String? name}) {
-    if (hasDifferentLocalClientEmail(email)) return true;
-
-    final currentEmail = clientEmail.trim();
-    final incomingEmail = email?.trim() ?? '';
-    final incomingName = name?.trim() ?? '';
-    return currentEmail.isNotEmpty &&
-        incomingEmail.isEmpty &&
-        incomingName.isNotEmpty &&
-        incomingName.toLowerCase() != clientName.trim().toLowerCase();
-  }
+  static bool hasLocalClientIdentityConflict({String? email, String? name}) =>
+      Session.hasLocalClientIdentityConflict(email: email, name: name);
 
   static void registerClient(Map<String, String> values) {
     _ensurePersistenceWritable();
@@ -543,7 +188,9 @@ class VetRepository {
       clientAddress = address.summary;
     }
     final birth = values['client.Data de Nascimento'];
-    if (birth != null) clientBirthDate = _parseDate(birth) ?? clientBirthDate;
+    if (birth != null) {
+      clientBirthDate = parseFlexibleDate(birth) ?? clientBirthDate;
+    }
     _save();
   }
 
@@ -601,9 +248,7 @@ class VetRepository {
   }
 
   static List<Agendamento> realAppointments(String petId) =>
-      petById(petId) == null
-      ? []
-      : List.unmodifiable(_novosAgendamentos[petId] ?? []);
+      AgendamentoRepository.reais(petId);
 
   static void _checkPhoto(
     String? photo, {
@@ -711,9 +356,8 @@ class VetRepository {
     final previousSelectedPetId = selectedPetId;
     final selectedId = selectedPet?.id;
     pets.removeWhere((item) => item.id == pet.id);
-    _novosAgendamentos.remove(pet.id);
-    _vaccines.remove(pet.id);
-    _vaccinationDemoDismissedPetIds.remove(pet.id);
+    AgendamentoRepository.removeDoPet(pet.id);
+    VacinaRepository.removeDoPet(pet.id);
     selectedPetId = selectedId == pet.id ? pets.firstOrNull?.id : selectedId;
     try {
       _save();
@@ -725,10 +369,7 @@ class VetRepository {
 
   static void addAgendamento(String petId, Agendamento agendamento) {
     _ensurePersistenceWritable();
-    if (petById(petId) == null) {
-      throw ArgumentError('Pet não encontrado.');
-    }
-    _novosAgendamentos.putIfAbsent(petId, () => []).add(agendamento);
+    AgendamentoRepository.adicionar(petId, agendamento);
     _save();
   }
 
@@ -739,219 +380,45 @@ class VetRepository {
     required String veterinarian,
     required DateTime start,
     required DateTime end,
-  }) {
-    if (!end.isAfter(start)) return true;
-    final requestedVeterinarian = veterinarian.trim().toLowerCase();
-    for (final entry in _novosAgendamentos.entries) {
-      for (final existing in entry.value) {
-        final samePet = entry.key == petId;
-        final sameVeterinarian =
-            existing.veterinario.trim().toLowerCase() == requestedVeterinarian;
-        if (!samePet && !sameVeterinarian) continue;
-        final existingEnd =
-            existing.endDate ?? existing.data.add(const Duration(hours: 1));
-        if (start.isBefore(existingEnd) && existing.data.isBefore(end)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
+  }) => AgendamentoRepository.temConflito(
+    petId: petId,
+    veterinarian: veterinarian,
+    start: start,
+    end: end,
+  );
 
   /// Remove somente a mesma consulta salva; eventos de demonstração ficam fora
   /// da lista do repositório.
   static bool removeAgendamento(String petId, Agendamento agendamento) {
     _ensurePersistenceWritable();
-    final appointments = _novosAgendamentos[petId];
-    if (appointments == null) return false;
-    final index = appointments.indexWhere(
-      (candidate) => identical(candidate, agendamento),
-    );
-    if (index < 0) return false;
-    appointments.removeAt(index);
-    if (appointments.isEmpty) _novosAgendamentos.remove(petId);
+    if (!AgendamentoRepository.remover(petId, agendamento)) return false;
     _save();
     return true;
   }
 
-  static DateTime? _parseDate(String value) {
-    final parts = value.trim().split(RegExp(r'[/.-]'));
-    if (parts.length != 3) return DateTime.tryParse(value);
-    final a = int.tryParse(parts[0]);
-    final b = int.tryParse(parts[1]);
-    final c = int.tryParse(parts[2]);
-    if (a == null || b == null || c == null) return null;
-    final yearFirst = a > 31;
-    final date = yearFirst ? DateTime(a, b, c) : DateTime(c, b, a);
-    final expectedDay = yearFirst ? c : a;
-    if (date.year < 1900 ||
-        date.month != b ||
-        date.day != expectedDay ||
-        date.isAfter(DateTime.now())) {
-      return null;
-    }
-    return date;
-  }
+  static List<Consulta> consultas(String petId) =>
+      AgendamentoRepository.consultas(petId);
 
-  static String _petSummary(String species, int age, bool neutered) {
-    return '$species • $age ${age == 1 ? 'ano' : 'anos'} • '
-        '${neutered ? 'Castrado' : 'Não castrado'}';
-  }
-
-  static DateTime get _hoje {
-    final n = DateTime.now();
-    return DateTime(n.year, n.month, n.day);
-  }
-
-  static List<Consulta> consultas(String petId) => [
-    Consulta(
-      data: _hoje.subtract(const Duration(days: 15)),
-      tipo: 'Consulta Geral',
-      veterinario: 'Dra. Ana Silva',
-      descricao: 'Checkup completo. Tudo normal.',
-      isDemonstration: true,
-    ),
-    Consulta(
-      data: _hoje.subtract(const Duration(days: 60)),
-      tipo: 'Vermifugação',
-      veterinario: 'Dr. João Mendes',
-      descricao: 'Tratamento realizado com sucesso.',
-      isDemonstration: true,
-    ),
-    Consulta(
-      data: _hoje.subtract(const Duration(days: 95)),
-      tipo: 'Pesagem e avaliação',
-      veterinario: 'Dra. Clara Lima',
-      descricao: 'Peso estável e bem hidratado.',
-      isDemonstration: true,
-    ),
-  ];
-
-  static final Map<String, List<Vacina>> _vaccines = {};
-  static final Set<String> _vaccinationDemoDismissedPetIds = {};
-  static int _vaccineCounter = 0;
+  static List<Agendamento> agendamentos(String petId) =>
+      AgendamentoRepository.listar(petId);
 
   static List<Vacina> realVaccines(String petId) =>
-      petById(petId) == null ? [] : List.unmodifiable(_vaccines[petId] ?? []);
+      VacinaRepository.reais(petId);
 
   static void saveVaccine(String petId, Vacina vaccine) {
     _ensurePersistenceWritable();
-    if (petById(petId) == null) throw ArgumentError('Pet não encontrado.');
-    if (vaccine.id != null &&
-        (vaccine.id!.trim().isEmpty ||
-            _vaccines.entries.any(
-              (entry) =>
-                  entry.key != petId &&
-                  entry.value.any((v) => v.id == vaccine.id),
-            ))) {
-      throw const FormatException(
-        'Vacina pertence a outro pet ou possui ID inválido.',
-      );
-    }
-    final today = DateTime.now();
-    final endToday = DateTime(today.year, today.month, today.day + 1);
-    if (vaccine.nome.trim().isEmpty ||
-        vaccine.aplicada.year < 1900 ||
-        !vaccine.aplicada.isBefore(endToday) ||
-        (vaccine.proxima != null &&
-            vaccine.proxima!.isBefore(vaccine.aplicada))) {
-      throw const FormatException('Confira as datas e o nome da vacina.');
-    }
-    final records = _vaccines.putIfAbsent(petId, () => []);
-    final id =
-        vaccine.id ??
-        'vaccine-${DateTime.now().microsecondsSinceEpoch}-${_vaccineCounter++}';
-    final index = records.indexWhere((v) => v.id == id);
-    final record = Vacina(
-      id: id,
-      nome: vaccine.nome.trim(),
-      aplicada: vaccine.aplicada,
-      proxima: vaccine.proxima,
-    );
-    if (index < 0) {
-      records.add(record);
-    } else {
-      records[index] = record;
-    }
+    VacinaRepository.salvar(petId, vaccine);
     _save();
   }
 
   static void removeVaccine(String petId, String vaccineId) {
     _ensurePersistenceWritable();
-    final vaccines = _vaccines[petId];
-    final previousLength = vaccines?.length ?? 0;
-    vaccines?.removeWhere((v) => v.id == vaccineId);
-    if (vaccines != null &&
-        vaccines.isEmpty &&
-        vaccines.length < previousLength) {
-      _vaccinationDemoDismissedPetIds.add(petId);
-    }
+    VacinaRepository.remover(petId, vaccineId);
     _save();
   }
 
   static bool usesDemoVaccines(String petId) =>
-      PetSpecies.parse(petById(petId)?.species) != null &&
-      realVaccines(petId).isEmpty &&
-      !_vaccinationDemoDismissedPetIds.contains(petId);
+      VacinaRepository.usaDemonstracao(petId);
 
-  static List<Vacina> vacinas(String petId) => usesDemoVaccines(petId)
-      ? _demoVaccines(PetSpecies.parse(petById(petId)?.species))
-      : realVaccines(petId);
-
-  static List<Vacina> _demoVaccines(PetSpecies? species) =>
-      [
-            Vacina(
-              nome: 'V10',
-              aplicada: _hoje.subtract(const Duration(days: 200)),
-              proxima: _hoje.add(const Duration(days: 165)),
-            ),
-            Vacina(
-              nome: 'Antirrábica',
-              aplicada: _hoje.subtract(const Duration(days: 120)),
-              proxima: _hoje.add(const Duration(days: 245)),
-            ),
-            Vacina(
-              nome: 'Giardia',
-              aplicada: _hoje.subtract(const Duration(days: 150)),
-              proxima: _hoje.add(const Duration(days: 20)),
-            ),
-            Vacina(
-              nome: 'V4',
-              aplicada: _hoje.subtract(const Duration(days: 150)),
-              proxima: _hoje.add(const Duration(days: 20)),
-            ),
-          ]
-          .where(
-            (sample) =>
-                ServiceCatalog.vaccinesFor(species).contains(sample.nome),
-          )
-          .toList();
-
-  static List<Agendamento> agendamentos(String petId) => petById(petId) == null
-      ? []
-      : [
-          Agendamento(
-            data: _hoje.add(const Duration(days: 5, hours: 14, minutes: 30)),
-            tipo: 'Consulta Geral',
-            veterinario: 'Dra. Ana Silva',
-            local: 'Clínica VetHome',
-            status: StatusAgendamento.confirmado,
-          ),
-          Agendamento(
-            data: _hoje.add(const Duration(days: 20, hours: 10)),
-            tipo: 'Vacinação',
-            veterinario: 'Dr. João Mendes',
-            local: 'Unidade Central',
-            status: StatusAgendamento.pendente,
-          ),
-          ...?_novosAgendamentos[petId],
-        ];
-}
-
-class PersistenceBlockedException implements Exception {
-  const PersistenceBlockedException();
-
-  @override
-  String toString() =>
-      'O armazenamento local está protegido contra alterações nesta sessão.';
+  static List<Vacina> vacinas(String petId) => VacinaRepository.listar(petId);
 }
