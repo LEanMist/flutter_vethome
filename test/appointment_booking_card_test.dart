@@ -62,19 +62,12 @@ void main() {
     expect(find.text('Hemograma'), findsOneWidget);
     expect(find.text('Particular'), findsOneWidget);
     final card = find.byKey(const ValueKey('appointment-booking-card'));
-    expect(find.text(VetRepository.pets.first.name), findsOneWidget);
-    final petName = find.byKey(const ValueKey('appointment-booking-pet-name'));
+    expect(find.text(VetRepository.pets.first.name), findsNothing);
+    expect(find.byTooltip('Voltar'), findsNothing);
     expect(
-      tester.getTopLeft(petName) - tester.getTopLeft(card),
-      const Offset(80, 434),
+      find.byKey(const ValueKey('appointment-booking-pet-icon')),
+      findsNothing,
     );
-    expect(tester.getRect(petName).center.dy - tester.getTopLeft(card).dy, 440);
-    final petIcon = find.byKey(const ValueKey('appointment-booking-pet-icon'));
-    expect(
-      tester.getTopLeft(petIcon) - tester.getTopLeft(card),
-      const Offset(33, 426),
-    );
-    expect(tester.getSize(petIcon), const Size(28, 27.879));
     expect(
       find.byKey(const ValueKey('appointment-booking-description')),
       findsOneWidget,

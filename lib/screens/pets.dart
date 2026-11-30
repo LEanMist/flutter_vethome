@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset_shadow;
 
-import '../core/utils/vet_nav.dart';
 import '../data/vet_repository.dart';
 import '../models/pet_model.dart';
 import '../models/service_catalog.dart';
@@ -17,7 +16,6 @@ import '../widgets/vet_choice_pill.dart';
 import '../widgets/pets/pet_card_widget.dart';
 import '../widgets/pets/pets_theme.dart';
 import '../widgets.dart';
-import '../widgets/vet/vet_bottom_nav.dart';
 import '../widgets/vet/vet_page_scaffold.dart';
 
 Future<void> openPetChoiceDialog(BuildContext context) async {
@@ -337,17 +335,6 @@ class _ServicosScreenState extends State<ServicosScreen> {
     );
   }
 
-  Future<bool> _confirmLeavingServices(int destinationIndex) async {
-    if (_selected.isEmpty) return true;
-    return vetConfirmLeavingForm(
-      context,
-      title: 'Descartar serviços?',
-      message:
-          'Os serviços ${_selected.join(', ')} ainda não foram enviados. '
-          'Se sair agora, você perderá essa seleção.',
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final routeArguments = ModalRoute.of(context)?.settings.arguments;
@@ -360,10 +347,7 @@ class _ServicosScreenState extends State<ServicosScreen> {
     final desktop = media.size.width >= VH.desktopBreakpoint;
     final availableHeight =
         media.size.height - media.padding.top - media.viewInsets.bottom;
-    // Reserve room for the navigation below the Figma button (y=775).
-    final shortViewport =
-        availableHeight <
-        775 + (desktop ? 50 : VetBottomNav.compactHeight(context));
+    final shortViewport = availableHeight < 775 + media.padding.bottom;
     final petSpecies = PetSpecies.parse(pet.species);
     final categories = ServiceCatalog.categoriesFor(petSpecies);
     final orderedSelection = [
@@ -379,12 +363,11 @@ class _ServicosScreenState extends State<ServicosScreen> {
     };
     return VHPage(
       tab: '/servicos',
-      compactBottomNav: true,
-      onBeforeNavigate: _confirmLeavingServices,
+      showBottomNav: false,
       footer: shortViewport
           ? SafeArea(
               top: false,
-              bottom: desktop,
+              bottom: true,
               child: _continueButton(pet.id, orderedSelection, topPadding: 8),
             )
           : null,
@@ -623,7 +606,7 @@ class _ServicosScreenState extends State<ServicosScreen> {
                               fontFamily: VH.bodyFontFamily,
                               fontWeight: FontWeight.bold,
                               fontSize: 20,
-                              color: VetColors.chatMessageText,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -687,7 +670,7 @@ class _ServicosScreenState extends State<ServicosScreen> {
         fontFamily: VH.bodyFontFamily,
         fontWeight: FontWeight.bold,
         fontSize: 20,
-        color: VetColors.chatMessageText,
+        color: Colors.white,
       );
       final labelWidth =
           constraints.maxWidth - 48 - 16 - 8 - 30 - 12 - (selected ? 24 : 0);
@@ -1099,7 +1082,7 @@ class ConvenioScreen extends StatelessWidget {
     fontFamily: VH.bodyFontFamily,
     fontWeight: FontWeight.bold,
     fontSize: 25,
-    color: VetColors.brownOnRose,
+    color: Colors.white,
   );
   static const _options = <_PlanOption>[
     (id: 'PetLove', label: 'PetLove', gap: 116, left: 31, width: 254),
@@ -1122,9 +1105,7 @@ class ConvenioScreen extends StatelessWidget {
     final routeService = service ?? values['service'];
     final selectedService = routeService is String ? routeService.trim() : '';
     final media = MediaQuery.of(context);
-    final navigationHeight = media.size.width >= VH.desktopBreakpoint
-        ? 50.0
-        : VetBottomNav.compactHeight(context);
+    final navigationHeight = media.padding.bottom;
     const headerHeight = 157.0;
     final referenceGaps = _options.fold(0.0, (total, plan) => total + plan.gap);
     final compactLargeTextPlans =
@@ -1174,16 +1155,7 @@ class ConvenioScreen extends StatelessWidget {
         .toDouble();
     return VHPage(
       tab: '/convenio',
-      compactBottomNav: true,
-      onBeforeNavigate: (destinationIndex) => selectedService.isEmpty
-          ? Future.value(true)
-          : vetConfirmLeavingForm(
-              context,
-              title: 'Sair do agendamento?',
-              message:
-                  'O serviço $selectedService ainda não foi enviado. '
-                  'Se sair agora, ele não seguirá para a consulta.',
-            ),
+      showBottomNav: false,
       children: [
         VetResponsiveLayout(
           breakpoint: VH.compactBreakpoint,

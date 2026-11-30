@@ -518,7 +518,9 @@ void main() {
       await openServices(tester, size: size);
 
       final continueButton = find.byKey(const ValueKey('services-continue'));
-      final navigationTop = tester.getTopLeft(find.byType(VetBottomNav)).dy;
+      expect(find.byType(VetBottomNav), findsNothing);
+      final navigationTop =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
       expect(
         tester.getRect(continueButton).bottom,
         lessThanOrEqualTo(navigationTop),
@@ -746,7 +748,9 @@ void main() {
     final particular = find.byKey(
       const ValueKey('convenio-plan-pill-Particular'),
     );
-    final navigationTop = tester.getTopLeft(find.byType(VetBottomNav)).dy;
+    expect(find.byType(VetBottomNav), findsNothing);
+    final navigationTop =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
     expect(
       tester.getRect(particular).bottom,
       lessThanOrEqualTo(navigationTop),
@@ -797,7 +801,9 @@ void main() {
     );
     await tester.ensureVisible(particular);
     await tester.pumpAndSettle();
-    final navigationTop = tester.getTopLeft(find.byType(VetBottomNav)).dy;
+    expect(find.byType(VetBottomNav), findsNothing);
+    final navigationTop =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
     expect(
       tester.getRect(particular).bottom,
       lessThanOrEqualTo(navigationTop),

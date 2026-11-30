@@ -63,10 +63,13 @@ class _GabrielaCalendarPickerState extends State<GabrielaCalendarPicker> {
         _visibleMonth.month,
       );
       final rows = ((firstWeekday + days) / 7).ceil();
+      final textScaler = MediaQuery.textScalerOf(context);
       return Container(
+        key: const ValueKey('gabriela-calendar-surface'),
         padding: EdgeInsets.all(10 * s),
         decoration: BoxDecoration(
-          color: VetColors.pink.withValues(alpha: .65),
+          color: VetColors.pink.withValues(alpha: .3),
+          border: Border.all(color: VetColors.pink.withValues(alpha: .75)),
           borderRadius: BorderRadius.circular(28 * s),
         ),
         child: Column(
@@ -129,6 +132,7 @@ class _GabrielaCalendarPickerState extends State<GabrielaCalendarPicker> {
                 crossAxisCount: 7,
                 mainAxisSpacing: 4 * s,
                 crossAxisSpacing: 4 * s,
+                mainAxisExtent: textScaler.scale(14 * s) + 28 * s,
               ),
               itemBuilder: (context, index) {
                 final date = DateTime(
@@ -144,10 +148,7 @@ class _GabrielaCalendarPickerState extends State<GabrielaCalendarPicker> {
                   label:
                       '${date.day} de ${_months[date.month - 1]} de ${date.year}',
                   child: Material(
-                    color: selected
-                        ? VetColors.roseOverlay50
-                        : Colors.transparent,
-                    shape: const CircleBorder(),
+                    type: MaterialType.transparency,
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: () {
@@ -159,13 +160,28 @@ class _GabrielaCalendarPickerState extends State<GabrielaCalendarPicker> {
                         widget.onChanged(date);
                       },
                       child: Center(
-                        child: Text(
-                          '${date.day}',
-                          style: TextStyle(
-                            fontFamily: 'Comfortaa',
-                            fontSize: 14 * s,
-                            color: VetColors.brown.withValues(
-                              alpha: inMonth ? 1 : .3,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? VetColors.brown
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(24 * s),
+                          ),
+                          child: Container(
+                            constraints: BoxConstraints(minWidth: 32 * s),
+                            padding: EdgeInsets.symmetric(vertical: 7 * s),
+                            child: Text(
+                              '${date.day}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Comfortaa',
+                                fontSize: 14 * s,
+                                color: selected
+                                    ? Colors.white
+                                    : inMonth
+                                    ? VetColors.calendarTextOnRose
+                                    : VetColors.brownOnRose,
+                              ),
                             ),
                           ),
                         ),

@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../theme/vet_colors.dart';
 import '../../widgets/auth/demo_mode_notice.dart';
+import '../../widgets/selected_date_badge.dart';
 import '../../widgets/vet/vet_centered_dialog.dart';
 import 'gabriela_calendar_picker.dart';
 import 'gabriela_appointment.dart';
@@ -79,8 +80,8 @@ class _GabrielaAgendaTabState extends State<GabrielaAgendaTab> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final width = math.min(390.0, constraints.maxWidth);
-      final s = width / 390;
+      final width = constraints.maxWidth.clamp(0.0, 480.0);
+      final s = math.min(width / 390, 1.0);
       final appointments = _visibleAppointments;
       final showingDemo = DateUtils.isSameDay(_selectedDate, _demoDate);
       final demoShortcut = TextButton(
@@ -110,7 +111,7 @@ class _GabrielaAgendaTabState extends State<GabrielaAgendaTab> {
                       bottom: Radius.circular(30 * s),
                     ),
                   ),
-                  padding: EdgeInsets.fromLTRB(24 * s, 20 * s, 24 * s, 0),
+                  padding: EdgeInsets.fromLTRB(12 * s, 14 * s, 12 * s, 0),
                   child: Column(
                     children: [
                       GabrielaCalendarPicker(
@@ -119,28 +120,8 @@ class _GabrielaAgendaTabState extends State<GabrielaAgendaTab> {
                             setState(() => _selectedDate = date),
                       ),
                       Transform.translate(
-                        offset: Offset(0, 18 * s),
-                        child: Container(
-                          width: 258 * s,
-                          padding: EdgeInsets.symmetric(vertical: 6 * s),
-                          decoration: BoxDecoration(
-                            color: VetColors.pinkOverlay50,
-                            border: Border.all(
-                              color: VetColors.rose,
-                              width: 5 * s,
-                            ),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          child: Text(
-                            _dayLabel,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'Comfortaa',
-                              fontSize: 20 * s,
-                              color: VetColors.brown,
-                            ),
-                          ),
-                        ),
+                        offset: Offset(0, 22 * s),
+                        child: SelectedDateBadge(label: _dayLabel, scale: s),
                       ),
                     ],
                   ),

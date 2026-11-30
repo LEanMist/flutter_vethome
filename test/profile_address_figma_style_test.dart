@@ -168,13 +168,13 @@ void main() {
       expect(find.text('Endereço:'), findsOneWidget);
       expect(find.text('Casa da Irmã'), findsOneWidget);
       expect(
-        find.text('Rua das Flores\nCasa - 123\nSão Paulo'),
+        find.text('Rua das Flores, 123\nSão Paulo\nComplemento: Casa'),
         findsOneWidget,
       );
 
       final cardFinder = find
           .ancestor(
-            of: find.text('Rua das Flores\nCasa - 123\nSão Paulo'),
+            of: find.text('Rua das Flores, 123\nSão Paulo\nComplemento: Casa'),
             matching: find.byType(Container),
           )
           .first;
@@ -184,11 +184,8 @@ void main() {
       expect(decoration.borderRadius, BorderRadius.circular(25));
       expect(decoration.boxShadow, isNotEmpty);
       final height = tester.getSize(cardFinder).height;
-      if (viewport.width < 390) {
-        expect(height, greaterThanOrEqualTo(173));
-      } else {
-        expect(height, 173);
-      }
+      // A linha separada de complemento pode fazer o cartão crescer.
+      expect(height, greaterThanOrEqualTo(173));
       if (viewport == const Size(390, 844)) {
         expect(tester.getSize(cardFinder).width, 320);
         expect(tester.getTopLeft(cardFinder).dy, 153);

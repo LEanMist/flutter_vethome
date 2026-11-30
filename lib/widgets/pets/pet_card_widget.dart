@@ -84,8 +84,8 @@ class PetCardWidget extends StatelessWidget {
               child: Row(
                 children: [
                   PetAvatar(
-                    photoBase64: pet.photoBase64,
-                    image: pet.imagePath,
+                    photoBase64: figmaList ? null : pet.photoBase64,
+                    image: figmaList ? '' : pet.imagePath,
                     species: pet.species,
                     size: 34,
                     listSilhouette: true,

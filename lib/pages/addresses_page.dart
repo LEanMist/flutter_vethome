@@ -364,7 +364,7 @@ class _AddressesPageState extends State<AddressesPage> {
                 children: [
                   if (address.name.trim().isNotEmpty)
                     detail('Nome:', address.name),
-                  detail('Endereço:', _addressLines(address)),
+                  detail('Endereço:', address.lines.join('\n')),
                 ],
               ),
             ),
@@ -394,18 +394,6 @@ class _AddressesPageState extends State<AddressesPage> {
         ],
       ),
     );
-  }
-
-  String _addressLines(SavedAddress address) {
-    final secondLine = [
-      address.complement,
-      address.number,
-    ].where((part) => part.trim().isNotEmpty).join(' - ');
-    return [
-      address.street,
-      secondLine,
-      address.city,
-    ].where((part) => part.trim().isNotEmpty).join('\n');
   }
 
   String _addressIdentity(SavedAddress address) => [

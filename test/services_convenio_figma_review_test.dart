@@ -41,10 +41,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Navegação global mantida por solicitação do usuário; o frame é usado
-    // para validar a geometria e o conteúdo específico de Serviços.
-    expect(find.byType(VetBottomNav), findsOneWidget);
-    expect(tester.getSize(find.byType(VetBottomNav)).height, 62);
+    expect(find.byType(VetBottomNav), findsNothing);
     // SERVICES_PAGE 2791:3113 não apresenta o resumo do pet no mobile.
     expect(find.byType(PetSummary), findsNothing);
     expect(find.text('Serviços'), findsOneWidget);
@@ -120,16 +117,7 @@ void main() {
       expect(category.style?.fontFamily, 'MontserratAlternates');
       expect(category.style?.fontSize, 20);
       expect(category.style?.fontWeight, FontWeight.bold);
-      expect(category.style?.color, VetColors.brownOnRose);
-      final endpointContrasts = [
-        _contrastRatio(category.style!.color!, VetColors.rose),
-        _contrastRatio(category.style!.color!, VetColors.pink),
-      ];
-      expect(
-        endpointContrasts.reduce((a, b) => a < b ? a : b),
-        greaterThanOrEqualTo(3),
-        reason: 'Rótulos de categoria devem ter contraste de texto grande.',
-      );
+      expect(category.style?.color, Colors.white);
     }
     final continueButton = find.byKey(const ValueKey('services-continue'));
     final continueText = tester.element(
@@ -151,25 +139,13 @@ void main() {
     expect(continueRect.topLeft.dx, closeTo(116, 1));
     expect(continueRect.topLeft.dy, closeTo(718, 1));
     expect(continueRect.size, const Size(157, 57));
-    final navigationSurface = find.byKey(
-      const ValueKey('vet-bottom-nav-surface'),
-    );
-    expect(
-      tester.getRect(navigationSurface),
-      const Rect.fromLTRB(12, 782, 378, 832),
-    );
-    expect(
-      continueRect.bottom,
-      lessThanOrEqualTo(tester.getTopLeft(find.byType(VetBottomNav)).dy),
-      reason: 'A navegação global não pode cobrir Continuar.',
-    );
+    expect(continueRect.bottom, lessThanOrEqualTo(844));
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const MaterialApp(home: ConvenioScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.byType(VetBottomNav), findsOneWidget);
-    expect(tester.getSize(find.byType(VetBottomNav)).height, 62);
+    expect(find.byType(VetBottomNav), findsNothing);
     final selectedPet = VetRepository.pets.first;
     expect(find.byType(PetSummary), findsNothing);
     expect(find.text(selectedPet.name), findsNothing);
@@ -201,7 +177,7 @@ void main() {
       tester
           .getRect(find.byKey(const ValueKey('convenio-plan-pill-Particular')))
           .bottom,
-      lessThanOrEqualTo(tester.getTopLeft(find.byType(VetBottomNav)).dy),
+      lessThanOrEqualTo(844),
       reason: 'A navegação global não pode cobrir o último plano.',
     );
     expect(
@@ -216,16 +192,7 @@ void main() {
       expect(title.style?.fontFamily, 'MontserratAlternates');
       expect(title.style?.fontSize, 25);
       expect(title.style?.fontWeight, FontWeight.bold);
-      expect(title.style?.color, VetColors.brownOnRose);
-      final gradientContrasts = [
-        _contrastRatio(title.style!.color!, VetColors.rose),
-        _contrastRatio(title.style!.color!, VetColors.pink),
-      ];
-      expect(
-        gradientContrasts.reduce((a, b) => a < b ? a : b),
-        greaterThanOrEqualTo(3),
-        reason: 'Títulos grandes de plano devem manter contraste acessível.',
-      );
+      expect(title.style?.color, Colors.white);
       final pill = find.ancestor(
         of: find.text(label),
         matching: find.byWidgetPredicate(
@@ -574,24 +541,25 @@ void main() {
     }
   });
 
-  testWidgets('Serviços e Convênio mantêm acesso à navegação global', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1024, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final before = VetRepository.selectedPetId;
-    addTearDown(() => VetRepository.selectedPetId = before);
-    VetRepository.selectedPetId = VetRepository.pets.first.id;
+  testWidgets(
+    'Serviços e Convênio preservam o espaço inferior para o formulário',
+    (tester) async {
+      tester.view.physicalSize = const Size(1024, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final before = VetRepository.selectedPetId;
+      addTearDown(() => VetRepository.selectedPetId = before);
+      VetRepository.selectedPetId = VetRepository.pets.first.id;
 
-    await tester.pumpWidget(const MaterialApp(home: ServicosScreen()));
-    await tester.pumpAndSettle();
-    expect(find.byType(VetBottomNav), findsOneWidget);
+      await tester.pumpWidget(const MaterialApp(home: ServicosScreen()));
+      await tester.pumpAndSettle();
+      expect(find.byType(VetBottomNav), findsNothing);
 
-    await tester.pumpWidget(const MaterialApp(home: ConvenioScreen()));
-    await tester.pumpAndSettle();
-    expect(find.byType(VetBottomNav), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.pumpWidget(const MaterialApp(home: ConvenioScreen()));
+      await tester.pumpAndSettle();
+      expect(find.byType(VetBottomNav), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

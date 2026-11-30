@@ -235,14 +235,15 @@ void main() {
         home: NovaConsultaPage(pet: pet, service: 'Urina', plan: 'Particular'),
       ),
     );
-    expect(find.text('Gato Renomeado'), findsOneWidget);
+    expect(VetRepository.petById(pet.id)!.name, 'Gato Renomeado');
+    expect(find.text('Gato Renomeado'), findsNothing);
     expect(
       find.byKey(const ValueKey('appointment-booking-card')),
       findsOneWidget,
     );
     expect(
       find.byKey(const ValueKey('appointment-booking-pet-icon')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(avatarImages(), findsNothing);
     expect(VetRepository.petById(pet.id)!.imagePath, pet.imagePath);

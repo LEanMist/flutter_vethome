@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset;
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../core/utils/formatters.dart';
 import '../models/pet_model.dart';
 import '../models/vet_models.dart';
 import '../theme/vet_colors.dart';
@@ -41,15 +40,7 @@ class AppointmentDetailDialog extends StatelessWidget {
       surfaceHeight,
       math.max(348 * scale, 288 * scale + 48) + extraHeight,
     );
-    final details = [
-      fmtData(appointment.data),
-      fmtHorario(appointment.data, appointment.endDate),
-      'Veterinário: ${appointment.veterinario}',
-      if (appointment.address != null) 'Endereço: ${appointment.locationLabel}',
-      'Local: ${appointment.local}',
-      if (appointment.descricao?.trim().isNotEmpty ?? false)
-        'Observação: ${appointment.descricao!.trim()}',
-    ].join('\n');
+    final details = appointment.descricao?.trim() ?? '';
     final detailsFontSize = 10 + ((390 - viewport.width) / 35).clamp(0.0, 2.0);
     final detailsStyle = TextStyle(
       color: VetColors.calendarTextOnRose,

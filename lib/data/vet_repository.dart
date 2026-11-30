@@ -536,6 +536,8 @@ class VetRepository {
         number: values['client.Número']?.trim() ?? '',
         complement: values['client.Complemento']?.trim() ?? '',
         city: values['client.Cidade']?.trim() ?? '',
+        district: values['client.Bairro']?.trim() ?? '',
+        state: values['client.Estado']?.trim() ?? '',
         cep: values['client.CEP']?.trim() ?? '',
       );
       if (addresses.isEmpty) {

@@ -397,6 +397,7 @@ class _NovaConsultaPageState extends State<NovaConsultaPage> {
     final addressLabel = address?.summary ?? 'Escolher endereço';
     final page = VetPageScaffold(
       title: 'Novo agendamento',
+      showBack: false,
       pet: pet,
       selectedIndex: 3,
       contentMaxWidth: 1120,
@@ -439,7 +440,6 @@ class _NovaConsultaPageState extends State<NovaConsultaPage> {
               AppointmentBookingCard(
                 service: widget.service,
                 plan: widget.plan,
-                petName: pet.name,
                 date: _date,
                 start: _time,
                 end: _end,

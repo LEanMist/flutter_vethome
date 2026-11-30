@@ -66,7 +66,7 @@ void main() {
 
     final card = find
         .ancestor(
-          of: find.text('Rua das Flores\nCasa - 123\nSão Paulo'),
+          of: find.text('Rua das Flores, 123\nSão Paulo\nComplemento: Casa'),
           matching: find.byWidgetPredicate(
             (widget) =>
                 widget is Container &&
@@ -135,7 +135,7 @@ void main() {
       expect(text.style?.color, VetColors.brownOnRoseCard);
     }
     for (final valueFinder in [
-      find.text('Rua das Flores\nCasa - 123\nSão Paulo'),
+      find.text('Rua das Flores, 123\nSão Paulo\nComplemento: Casa'),
     ]) {
       final text = tester.widget<Text>(valueFinder);
       expect(text.style?.fontFamily, PetsTheme.fontComfortaa);
@@ -281,7 +281,7 @@ void main() {
     expect(tester.getCenter(find.text('Endereços')).dy, closeTo(62.5, 5));
     final card = find
         .ancestor(
-          of: find.text('Rua das Flores\nCasa - 123\nSão Paulo'),
+          of: find.text('Rua das Flores, 123\nSão Paulo\nComplemento: Casa'),
           matching: find.byWidgetPredicate(
             (widget) =>
                 widget is Container &&
@@ -318,7 +318,7 @@ void main() {
 
     final thirdCard = find
         .ancestor(
-          of: find.text('Rua da Praça\n73\nPerus'),
+          of: find.text('Rua da Praça, 73\nPerus'),
           matching: find.byWidgetPredicate(
             (widget) =>
                 widget is Container &&
@@ -356,7 +356,9 @@ void main() {
       if (viewport.width >= 900) {
         final card = find
             .ancestor(
-              of: find.text('Rua das Flores\nCasa - 123\nSão Paulo'),
+              of: find.text(
+                'Rua das Flores, 123\nSão Paulo\nComplemento: Casa',
+              ),
               matching: find.byWidgetPredicate(
                 (widget) =>
                     widget is Container &&
@@ -404,8 +406,8 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final value in [
-        '${longAddress.street}\n${longAddress.complement} - '
-            '${longAddress.number}\n${longAddress.city}',
+        '${longAddress.street}, ${longAddress.number}\n${longAddress.city}\n'
+            'Complemento: ${longAddress.complement}',
       ]) {
         final render = tester.renderObject<RenderParagraph>(find.text(value));
         expect(render.didExceedMaxLines, isFalse, reason: value);

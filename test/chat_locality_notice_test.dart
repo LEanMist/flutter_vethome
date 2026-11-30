@@ -23,7 +23,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ChatScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Whatsapp'), findsOneWidget);
+    expect(find.text('Chat'), findsOneWidget);
     final banner = find.byKey(const ValueKey('chat-locality-notice'));
     expect(banner, findsOneWidget);
     expect(find.text(visibleNotice), findsOneWidget);

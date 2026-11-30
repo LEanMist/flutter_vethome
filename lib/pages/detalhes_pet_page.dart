@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset_shadow;
 
 import '../core/utils/formatters.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -282,23 +283,28 @@ class _DetalhesPetPageState extends State<DetalhesPetPage> {
     final summary = Center(
       child: Container(
         width: 220,
-        padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
+        padding: const EdgeInsets.fromLTRB(9, 15, 9, 12),
         decoration: BoxDecoration(
           color: VetColors.pinkOverlay50,
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(28),
             bottom: Radius.circular(110),
           ),
-          border: Border.all(color: VetColors.rose, width: 4),
+          border: Border.all(color: VetColors.rose, width: 5),
         ),
         child: Column(
           children: [
             Text(
               pet.name,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 23, color: VetColors.brown),
+              style: const TextStyle(
+                fontSize: 22,
+                fontFamily: 'Comfortaa',
+                fontWeight: FontWeight.bold,
+                color: VetColors.brown,
+              ),
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 29),
             Stack(
               alignment: Alignment.bottomRight,
               children: [
@@ -323,16 +329,33 @@ class _DetalhesPetPageState extends State<DetalhesPetPage> {
                       else
                         SizedBox.square(
                           dimension: 165,
-                          child: IconButton(
-                            tooltip: 'Alterar foto do pet',
-                            onPressed: _photo,
-                            style: IconButton.styleFrom(
-                              backgroundColor: VetColors.pink,
-                              foregroundColor: VetColors.brown,
+                          child: DecoratedBox(
+                            decoration: inset_shadow.BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: VetColors.pink,
+                              border: Border.all(color: VetColors.pink),
+                              boxShadow: const [
+                                inset_shadow.BoxShadow(
+                                  inset: true,
+                                  blurRadius: 5,
+                                  offset: Offset(2, 3),
+                                  color: VetColors.shadowDark,
+                                ),
+                              ],
                             ),
-                            icon: SvgPicture.asset(
-                              'assets/imagens/figma/pet-add-photo.svg',
-                              excludeFromSemantics: true,
+                            child: IconButton(
+                              tooltip: 'Alterar foto do pet',
+                              onPressed: _photo,
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: VetColors.brown,
+                              ),
+                              icon: SvgPicture.asset(
+                                'assets/imagens/figma/pet-add-photo.svg',
+                                width: 75,
+                                height: 75,
+                                excludeFromSemantics: true,
+                              ),
                             ),
                           ),
                         ),
@@ -410,7 +433,7 @@ class _DetalhesPetPageState extends State<DetalhesPetPage> {
       children: [
         VetResponsiveLayout(
           mobile: Column(
-            children: [summary, const SizedBox(height: 16), actions],
+            children: [summary, const SizedBox(height: 19), actions],
           ),
           desktop: Row(
             key: const ValueKey('pet-details-desktop-layout'),

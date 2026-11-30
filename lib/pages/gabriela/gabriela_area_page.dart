@@ -43,9 +43,14 @@ class _GabrielaAreaPageState extends State<GabrielaAreaPage> {
     return Scaffold(
       backgroundColor: VetColors.pink,
       body: SafeArea(
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 390),
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width < 600
+                  ? double.infinity
+                  : 480,
+            ),
             child: Column(
               children: [
                 Expanded(

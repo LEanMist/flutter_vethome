@@ -1,5 +1,49 @@
 # VetHome — contexto para continuar o projeto
 
+## Revisão 2.0 da interface (30/11/2026)
+
+- Base: `liminha` em `b3e54a1`. A revisão consultou as 15 páginas de
+  `GPT_OBSERVE_ISSO_2.0.pdf`, as 13 páginas da primeira revisão e os frames
+  do Cliente e da Gabriela em **Telas para IA** no Figma.
+- As rotas internas com cabeçalho usam `VetStatusArea` para pintar de
+  rosa a região superior atrás da barra de status transparente. A área
+  segura usa o inset real do sistema. As Configurações dos dois perfis
+  preenchem a largura no celular. A área Gabriela mantém o limite de
+  480 px no desktop e a barra inferior usa o rosa a 50% com sombra interna.
+- As agendas compartilham o indicador de data. A agenda da Gabriela usa
+  sete colunas dentro de uma superfície com contorno e reserva altura
+  para texto ampliado. As datas, consultas e exemplos identificados
+  continuam vindo dos respectivos fluxos.
+- Cliente e Gabriela compartilham o balão com largura limitada e altura
+  definida pelo texto. Mensagens enviadas têm texto branco. A conversa
+  veterinária mantém a última mensagem acessível em listas longas e o
+  aviso de demonstração local.
+- Pets apresenta silhuetas de espécie. A foto permanece no repositório
+  e aparece na tela Pet, que recebeu ajustes de espaçamento e do controle
+  de foto. Endereços associa número a logradouro, mostra bairro, cidade,
+  UF e complemento e aceita snapshots anteriores sem bairro ou UF. O
+  formulário permite editar esses campos e o apelido.
+- A descrição do modal do Cliente mostra o texto digitado. O agendamento
+  mantém o ID do pet e as seleções ao retirar a seta e a linha redundante
+  do formulário móvel. O modal lista todos os serviços. Serviços e
+  Convênio usam as opções funcionais e seguem sem navegação inferior
+  interna. O retorno de Convênio mantém o estado da seleção.
+- A análise registrou zero erros, zero avisos e 213 informações. A
+  suíte completa passou com 760 aprovados e cinco ignorados. Os testes
+  de layout incluem oito tamanhos e escalas de texto de 100%, 150% e
+  200%. O lockfile passou com o cache local e permaneceu intacto.
+- Os builds Web normal e demonstrativo com recursos locais passaram.
+  O Chrome a 390 × 844 CSS px verificou as duas contas, os estados
+  da navegação e a comparação visual. As capturas Web mantêm os avisos
+  de demonstração e os controles de retorno das telas que os utilizam.
+  As telas compactas expandem ou rolam conforme os dados disponíveis.
+- A validação nativa permanece pendente. O ADB falhou ao iniciar e o
+  Gradle rejeitou o diretório local do plugin Flutter neste ambiente.
+  O build Windows requer a cadeia do Visual Studio com C++. O relatório
+  da revisão distingue a comparação Web das verificações no dispositivo.
+- A autenticação real, os vínculos de agenda e o chat entre contas
+  continuam descritos nos [contratos pendentes](docs/integration_contracts_pending.md).
+
 ## Revisão definitiva da interface (28/11/2026)
 
 - Base da revisão: `liminha` em `da29ee2`. Foram examinadas as 13 páginas

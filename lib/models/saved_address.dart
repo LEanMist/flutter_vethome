@@ -8,16 +8,27 @@ class SavedAddress {
     this.number = '',
     this.complement = '',
     this.city = '',
+    this.district = '',
+    this.state = '',
     this.cep = '',
   });
-  final String id, street, name, number, complement, city, cep;
+  final String id, street, name, number, complement, city, district, state, cep;
+  List<String> get lines => [
+    [street, number].where((v) => v.trim().isNotEmpty).join(', '),
+    district,
+    [city, state].where((v) => v.trim().isNotEmpty).join(' — '),
+    if (complement.trim().isNotEmpty) 'Complemento: $complement',
+  ].where((v) => v.trim().isNotEmpty).toList();
+
   String get summary => [
     street,
     number,
     complement,
+    district,
     city,
+    state,
     cep,
-  ].where((v) => v.isNotEmpty).join(', ');
+  ].where((v) => v.trim().isNotEmpty).join(', ');
   Map<String, dynamic> toJson() => {
     'id': id,
     'street': street,
@@ -25,6 +36,8 @@ class SavedAddress {
     'number': number,
     'complement': complement,
     'city': city,
+    'district': district,
+    'state': state,
     'cep': cep,
   };
   factory SavedAddress.fromJson(Map<String, dynamic> json) => SavedAddress(
@@ -34,6 +47,8 @@ class SavedAddress {
     number: jsonString(json, 'number'),
     complement: jsonString(json, 'complement'),
     city: jsonString(json, 'city'),
+    district: jsonOptionalString(json, 'district') ?? '',
+    state: jsonOptionalString(json, 'state') ?? '',
     cep: jsonString(json, 'cep'),
   );
 }

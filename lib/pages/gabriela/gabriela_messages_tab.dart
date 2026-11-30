@@ -6,6 +6,7 @@ import '../../data/gabriela_profile_repository.dart';
 import '../../models/vet_models.dart';
 import '../../theme/vet_colors.dart';
 import '../../widgets/pets/pets_theme.dart';
+import '../../widgets/chat_bubble.dart';
 
 class GabrielaMessagesTab extends StatefulWidget {
   const GabrielaMessagesTab({
@@ -63,9 +64,22 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
   }
 
   void _showLatestMessage() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _messagesScroll.hasClients) {
-        _messagesScroll.jumpTo(_messagesScroll.position.maxScrollExtent);
+    final contact = _selectedContact;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // The list estimates its extent until the final messages are laid out.
+      for (var attempt = 0; attempt < 5; attempt++) {
+        if (!mounted ||
+            _selectedContact != contact ||
+            !_messagesScroll.hasClients) {
+          return;
+        }
+        final position = _messagesScroll.position;
+        if (position.extentAfter < 1) return;
+        await position.animateTo(
+          position.maxScrollExtent,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+        );
       }
     });
   }
@@ -101,16 +115,26 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
               12 * s,
               (keyboardOpen ? 4 : 20) * s,
             ),
-            child: Material(
-              color: Color.alphaBlend(
-                VetColors.rose.withValues(alpha: .25),
-                VetColors.pink,
+            child: Container(
+              decoration: inset.BoxDecoration(
+                color: VetColors.chatComposerBackground,
+                borderRadius: BorderRadius.circular(25 * s),
+                boxShadow: const [
+                  inset.BoxShadow(
+                    inset: true,
+                    color: VetColors.shadowDark,
+                    offset: Offset(2, 2),
+                    blurRadius: 2,
+                  ),
+                ],
               ),
-              borderRadius: BorderRadius.circular(25 * s),
               clipBehavior: Clip.antiAlias,
-              child: contact == null
-                  ? _conversationList(s)
-                  : _conversation(s, contact),
+              child: Material(
+                type: MaterialType.transparency,
+                child: contact == null
+                    ? _conversationList(s)
+                    : _conversation(s, contact),
+              ),
             ),
           ),
         ),
@@ -329,30 +353,15 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
                                   color: VetColors.brown,
                                 ),
                               ),
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 13 * s,
-                                  vertical: 13 * s,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: received
-                                      ? VetColors.rose.withValues(alpha: .5)
-                                      : VetColors.brown,
-                                  borderRadius: BorderRadius.circular(25 * s),
-                                ),
-                                child: Text(
-                                  message.text,
-                                  textAlign: received
-                                      ? TextAlign.left
-                                      : TextAlign.right,
-                                  style: TextStyle(
-                                    fontFamily: PetsTheme.fontComfortaa,
-                                    fontSize: 13 * s,
-                                    color: received
-                                        ? VetColors.brown
-                                        : Colors.white,
-                                  ),
-                                ),
+                              ChatBubble(
+                                text: message.text,
+                                outgoing: !received,
+                              ),
+                              const SizedBox(height: 2),
+                              const Icon(
+                                Icons.done_all_rounded,
+                                size: 12,
+                                color: VetColors.brownSecondary,
                               ),
                             ],
                           ),
@@ -388,6 +397,7 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
                   ),
                   child: TextField(
                     controller: _composer,
+                    textAlign: TextAlign.center,
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _send(),
                     style: TextStyle(
@@ -419,7 +429,12 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
                   backgroundColor: VetColors.brown,
                   foregroundColor: Colors.white,
                 ),
-                icon: const Icon(Icons.send_outlined),
+                padding: EdgeInsets.zero,
+                icon: Image.asset(
+                  'assets/imagens/figma/chat-send-button.png',
+                  width: 50 * s,
+                  height: 50 * s,
+                ),
               ),
             ],
           ),

@@ -2,8 +2,13 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class CepResult {
-  const CepResult(this.street, this.city);
-  final String street, city;
+  const CepResult(
+    this.street,
+    this.city, {
+    this.district = '',
+    this.state = '',
+  });
+  final String street, city, district, state;
 }
 
 class CepService {
@@ -22,6 +27,8 @@ class CepService {
     return CepResult(
       json['logradouro'] as String? ?? '',
       json['localidade'] as String? ?? '',
+      district: json['bairro'] as String? ?? '',
+      state: json['uf'] as String? ?? '',
     );
   }
 }

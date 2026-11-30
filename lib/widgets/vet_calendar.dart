@@ -420,7 +420,7 @@ class VetCalendar extends StatelessWidget {
 
   Widget _buildAgendaPageCalendar(BuildContext context, DateTime today) {
     final scale = (MediaQuery.sizeOf(context).width / 390)
-        .clamp(0.8, 1.0)
+        .clamp(0.8, MediaQuery.sizeOf(context).width < 600 ? 1.3 : 1.0)
         .toDouble();
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final compactText = textScale > 1;

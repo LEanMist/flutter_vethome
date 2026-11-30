@@ -84,7 +84,7 @@ void main() {
       find.byKey(const ValueKey('appointment-detail-read-more-target')),
       findsNothing,
     );
-    expect(find.textContaining('Observação: OK'), findsOneWidget);
+    expect(find.text('OK'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -115,10 +115,7 @@ void main() {
       tester.widget<Text>(find.text('Ler observação')).style?.fontSize,
       12,
     );
-    expect(
-      tester.widget<Text>(find.textContaining('Veterinário:')).style?.fontSize,
-      12,
-    );
+    expect(tester.widget<Text>(find.text(description)).style?.fontSize, 12);
 
     final semantics = tester.widget<Semantics>(
       find.descendant(of: target, matching: find.byType(Semantics)).first,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 
+import '../widgets/vet/vet_status_area.dart';
 import '../auth/auth_session.dart';
 import '../auth/authentication.dart';
 import '../data/vet_repository.dart';
@@ -77,7 +78,12 @@ class AppRoutes {
         name: destination,
         arguments: destination == path ? requested.arguments : null,
       ),
-      builder: _pages[destination]!,
+      builder: (context) {
+        final page = _pages[destination]!(context);
+        return _headerRoutes.contains(destination)
+            ? VetStatusArea(child: page)
+            : page;
+      },
     );
   }
 
@@ -104,6 +110,28 @@ class AppRoutes {
             path == '/sucesso' && arguments is bool);
     return role == null && demoRegistration ? path : home ?? '/login';
   }
+
+  static const _headerRoutes = {
+    '/pets',
+    '/pet',
+    '/perfil',
+    '/sobre',
+    '/chat',
+    '/agenda',
+    '/config',
+    '/enderecos',
+    '/nova-consulta',
+    '/servicos',
+    '/convenio',
+    '/vacinacao',
+    '/agendamentos',
+    '/escolhaPet',
+    '/gabriela',
+    '/gabriela/perfil',
+    '/gabriela/mensagens',
+    '/gabriela/agenda',
+    '/gabriela/configuracoes',
+  };
 
   @visibleForTesting
   static Map<String, WidgetBuilder> get routes => {

@@ -4,6 +4,7 @@ import '../data/vet_repository.dart';
 import '../theme.dart';
 import '../theme/vet_colors.dart';
 import '../widgets.dart';
+import '../widgets/chat_bubble.dart';
 
 const String _chatLocalityNotice =
     'Conversa de demonstração local. As mensagens digitadas aparecem somente '
@@ -61,7 +62,7 @@ class _ChatScreenState extends State<ChatScreen> {
       tab: '/chat',
       showPetsTab: true,
       children: [
-        const VHHeader('Whatsapp'),
+        const VHHeader('Chat'),
         Padding(
           padding: MediaQuery.sizeOf(context).width < VH.desktopBreakpoint
               ? const EdgeInsets.fromLTRB(12, 0, 12, 16)
@@ -128,9 +129,13 @@ class _ChatScreenState extends State<ChatScreen> {
     final viewport = MediaQuery.sizeOf(context);
     final mobile = viewport.width < VH.desktopBreakpoint;
     final bubbleWidth = (viewport.width - 48).clamp(0.0, 273.0).toDouble();
-    final cardHeight = (viewport.height - (mobile ? 288 : 230))
-        .clamp(420, 680)
-        .toDouble();
+    final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
+    final view = View.of(context);
+    final statusHeight = view.viewPadding.top / view.devicePixelRatio;
+    final cardHeight =
+        (viewport.height - keyboardHeight - statusHeight - (mobile ? 288 : 230))
+            .clamp(keyboardHeight > 0 ? 180 : 420, 680)
+            .toDouble();
 
     return Container(
       key: const ValueKey('chat-conversation-card'),
@@ -207,31 +212,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                   ),
                                 ),
                               ),
-                              Container(
-                                width: bubbleWidth,
-                                margin: const EdgeInsets.only(top: 2),
-                                padding: const EdgeInsets.all(13),
-                                decoration: BoxDecoration(
-                                  color: message.fromClient
-                                      ? VetColors.chatSentBubble
-                                      : VetColors.roseOverlay50,
-                                  borderRadius: BorderRadius.circular(25),
-                                ),
-                                child: Text(
-                                  message.text,
-                                  textAlign: message.fromClient
-                                      ? TextAlign.right
-                                      : TextAlign.left,
-                                  style: TextStyle(
-                                    fontFamily: VH.headingFontFamily,
-                                    fontSize: 10,
-                                    height: 1.2,
-                                    fontWeight: FontWeight.bold,
-                                    color: message.fromClient
-                                        ? Colors.white
-                                        : VetColors.chatMessageText,
-                                  ),
-                                ),
+                              ChatBubble(
+                                text: message.text,
+                                outgoing: message.fromClient,
                               ),
                               const SizedBox(height: 2),
                               Icon(

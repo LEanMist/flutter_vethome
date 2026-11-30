@@ -46,6 +46,11 @@ class _AddressFormState extends State<AddressForm> {
   late final _street = TextEditingController(
     text: widget.initial?.street ?? '',
   );
+  late final _district = TextEditingController(
+    text: widget.initial?.district ?? '',
+  );
+  late final _state = TextEditingController(text: widget.initial?.state ?? '');
+  late final _name = TextEditingController(text: widget.initial?.name ?? '');
   late final _city = TextEditingController(text: widget.initial?.city ?? '');
   late final _number = TextEditingController(
     text: widget.initial?.number ?? '',
@@ -59,10 +64,20 @@ class _AddressFormState extends State<AddressForm> {
   int _request = 0;
   bool _loading = false;
   bool _saving = false;
+  bool _showAdditionalFields = false;
   bool _validationAttempted = false;
   bool get _registering => widget.onSkip != null;
   late final _registrationFocus = <TextEditingController, FocusNode>{
-    for (final field in [_cep, _street, _number, _complement, _city])
+    for (final field in [
+      _cep,
+      _street,
+      _number,
+      _complement,
+      _district,
+      _state,
+      _name,
+      _city,
+    ])
       field: FocusNode(),
   };
   @override
@@ -70,7 +85,16 @@ class _AddressFormState extends State<AddressForm> {
     for (final focus in _registrationFocus.values) {
       focus.dispose();
     }
-    for (final c in [_cep, _street, _city, _number, _complement]) {
+    for (final c in [
+      _cep,
+      _street,
+      _city,
+      _number,
+      _complement,
+      _district,
+      _state,
+      _name,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -82,6 +106,8 @@ class _AddressFormState extends State<AddressForm> {
     if (_autofilled case final previous? when _registering) {
       if (_street.text == previous.street) _street.clear();
       if (_city.text == previous.city) _city.clear();
+      if (_district.text == previous.district) _district.clear();
+      if (_state.text == previous.state) _state.clear();
       _autofilled = null;
     }
     if (text.replaceAll(RegExp(r'\D'), '').length != 8) {
@@ -91,6 +117,7 @@ class _AddressFormState extends State<AddressForm> {
       });
       return;
     }
+    final districtBefore = _district.text, stateBefore = _state.text;
     final streetBefore = _street.text, cityBefore = _city.text;
     setState(() {
       _loading = true;
@@ -117,12 +144,22 @@ class _AddressFormState extends State<AddressForm> {
           final fillCity =
               _city.text == cityBefore &&
               (!_registering || (_city.text.isEmpty && result.city.isNotEmpty));
+          final fillDistrict =
+              _district.text == districtBefore &&
+              (!_registering || _district.text.isEmpty);
+          final fillState =
+              _state.text == stateBefore &&
+              (!_registering || _state.text.isEmpty);
+          if (fillDistrict) _district.text = result.district;
+          if (fillState) _state.text = result.state;
           if (fillStreet) _street.text = result.street;
           if (fillCity) _city.text = result.city;
           if (_registering) {
             _autofilled = CepResult(
               fillStreet ? result.street : '',
               fillCity ? result.city : '',
+              district: fillDistrict ? result.district : '',
+              state: fillState ? result.state : '',
             );
           }
         }
@@ -210,7 +247,9 @@ class _AddressFormState extends State<AddressForm> {
               widget.initial?.id ??
               'address-${DateTime.now().microsecondsSinceEpoch}',
           street: _street.text.trim(),
-          name: widget.initial?.name ?? '',
+          name: _name.text.trim(),
+          district: _district.text.trim(),
+          state: _state.text.trim(),
           city: _city.text.trim(),
           number: _number.text.trim(),
           complement: _complement.text.trim(),
@@ -291,7 +330,7 @@ class _AddressFormState extends State<AddressForm> {
         widget.initial != null &&
         widget.onDelete != null &&
         MediaQuery.sizeOf(context).width < VH.desktopBreakpoint;
-    return VHField(
+    final field = VHField(
       label,
       icon,
       key: ValueKey(label),
@@ -303,7 +342,11 @@ class _AddressFormState extends State<AddressForm> {
           ? VH.secondary.withValues(alpha: .25)
           : null,
       textAlign: editingLayout ? TextAlign.center : TextAlign.start,
-      figmaContentPaddingRight: editingLayout ? 34 : null,
+      figmaContentPaddingRight: controller == _city
+          ? 50
+          : editingLayout
+          ? 34
+          : null,
       labelAbove: true,
       showErrorBelowSurface: _registering,
       focusNode: _registering ? _registrationFocus[controller] : null,
@@ -322,7 +365,33 @@ class _AddressFormState extends State<AddressForm> {
       validator: validator,
       onChanged: onChanged,
     );
+    if (controller != _city) return field;
+    return Stack(
+      children: [
+        field,
+        Positioned(
+          bottom: 0,
+          right: 0,
+          child: IconButton(
+            tooltip: 'Bairro, estado e apelido',
+            onPressed: () =>
+                setState(() => _showAdditionalFields = !_showAdditionalFields),
+            icon: Icon(
+              _showAdditionalFields ? Icons.expand_less : Icons.expand_more,
+            ),
+          ),
+        ),
+      ],
+    );
   }
+
+  Widget _additionalFields() => Column(
+    children: [
+      _field('Bairro', Icons.location_on_outlined, _district),
+      _field('Estado', Icons.map_outlined, _state),
+      _field('Nome do endereço', Icons.label_outline, _name),
+    ],
+  );
 
   String? _cepError(String? value) =>
       (value ?? '').replaceAll(RegExp(r'\D'), '').length == 8
@@ -639,6 +708,8 @@ class _AddressFormState extends State<AddressForm> {
                                     ),
                                     full: true,
                                   ),
+                                  if (_showAdditionalFields)
+                                    slot(_additionalFields(), full: true),
                                 ],
                               );
                             },
@@ -799,6 +870,7 @@ class _AddressFormState extends State<AddressForm> {
               _city,
               validator: _required,
             ),
+            if (_showAdditionalFields) _additionalFields(),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               runSpacing: 8,

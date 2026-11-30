@@ -84,6 +84,9 @@ class EnderecoScreen extends StatelessWidget {
             'client.CEP': address.cep,
             'client.Endereço': address.street,
             'client.Cidade': address.city,
+            'client.Bairro': address.district,
+            'client.Estado': address.state,
+            'client.Nome do Endereço': address.name,
             'client.Número': address.number,
             'client.Complemento': address.complement,
           });

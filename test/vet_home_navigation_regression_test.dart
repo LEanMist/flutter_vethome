@@ -313,133 +313,60 @@ void main() {
     );
   });
 
-  testWidgets('Convênio permite trocar de tela pela navegação global', (
-    tester,
-  ) async {
+  testWidgets('voltar do Convênio preserva serviços e pet', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final previousPetId = VetRepository.selectedPetId;
-    addTearDown(() => VetRepository.selectedPetId = previousPetId);
-    VetRepository.selectedPetId = VetRepository.pets.first.id;
-
+    final pet = VetRepository.pets.first;
     await tester.pumpWidget(
       MaterialApp(
-        home: const ConvenioScreen(service: 'Hemograma'),
-        routes: {'/pets': (_) => const Scaffold(body: Text('Pets destino'))},
-      ),
-    );
-
-    expect(find.byType(ConvenioScreen), findsOneWidget);
-    expect(find.byType(VetBottomNav), findsOneWidget);
-    final petsTab = find.byWidgetPredicate(
-      (widget) => widget is Semantics && widget.properties.label == 'Pets',
-    );
-    expect(petsTab, findsOneWidget);
-    await tester.tap(petsTab);
-    await tester.pumpAndSettle();
-    expect(find.text('Sair do agendamento?'), findsOneWidget);
-    await tester.tap(find.text('Continuar editando'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ConvenioScreen), findsOneWidget);
-
-    await tester.tap(petsTab);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sair sem salvar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pets destino'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Serviços permite trocar de tela sem salvar a seleção', (
-    tester,
-  ) async {
-    final previousPetId = VetRepository.selectedPetId;
-    addTearDown(() => VetRepository.selectedPetId = previousPetId);
-    VetRepository.selectedPetId = VetRepository.pets.first.id;
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: const ServicosScreen(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.pushNamed(
+                context,
+                '/servicos',
+                arguments: {'petId': pet.id},
+              ),
+              child: const Text('Agendar'),
+            ),
+          ),
+        ),
         routes: {
-          '/config': (_) => const Scaffold(body: Text('Config destino')),
+          '/servicos': (_) => const ServicosScreen(),
+          '/convenio': (_) => const ConvenioScreen(),
         },
       ),
     );
+    await tester.tap(find.text('Agendar'));
     await tester.pumpAndSettle();
-
-    expect(find.byType(VetBottomNav), findsOneWidget);
-    final settingsTab = find.byWidgetPredicate(
-      (widget) =>
-          widget is Semantics && widget.properties.label == 'Configurações',
+    expect(find.byType(VetBottomNav), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('services-pill-Exames')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hemograma'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ConvenioScreen), findsOneWidget);
+    expect(find.byType(VetBottomNav), findsNothing);
+    final route = ModalRoute.of(tester.element(find.byType(ConvenioScreen)))!;
+    expect(route.settings.arguments, {'petId': pet.id, 'service': 'Hemograma'});
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.label == 'Hemograma' &&
+            widget.properties.checked == true,
+      ),
+      findsOneWidget,
     );
-    expect(settingsTab, findsOneWidget);
-    await tester.tap(settingsTab);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-
-    expect(find.text('Config destino'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(find.text('Agendar'), findsOneWidget);
   });
-
-  testWidgets(
-    'Serviços protege escolhas ainda não enviadas ao trocar de tela',
-    (tester) async {
-      final previousPetId = VetRepository.selectedPetId;
-      addTearDown(() => VetRepository.selectedPetId = previousPetId);
-      VetRepository.selectedPetId = VetRepository.pets.first.id;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: const ServicosScreen(),
-          routes: {
-            '/config': (_) => const Scaffold(body: Text('Config destino')),
-          },
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final hemograma = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics && widget.properties.label == 'Hemograma',
-      );
-      expect(hemograma, findsNothing);
-      final exames = find.byKey(const ValueKey('services-pill-Exames'));
-      await tester.ensureVisible(exames);
-      await tester.tap(exames);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(hemograma);
-      await tester.tap(hemograma);
-      await tester.pumpAndSettle();
-      final settingsTab = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics && widget.properties.label == 'Configurações',
-      );
-      await tester.tap(settingsTab);
-      await tester.pumpAndSettle();
-      expect(find.text('Descartar serviços?'), findsOneWidget);
-
-      await tester.tap(find.text('Continuar editando'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ServicosScreen), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is Semantics &&
-              widget.properties.label == 'Hemograma' &&
-              widget.properties.checked == true,
-        ),
-        findsOneWidget,
-      );
-
-      await tester.tap(settingsTab);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sair sem salvar'));
-      await tester.pumpAndSettle();
-      expect(find.text('Config destino'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
 
   testWidgets('navegação inferior mantém a rota Web sincronizada', (
     tester,

@@ -12,6 +12,7 @@ import '../theme/vet_colors.dart';
 import '../widgets.dart';
 import '../widgets/appointment_detail_dialog.dart';
 import '../widgets/vet_calendar.dart';
+import '../widgets/selected_date_badge.dart';
 
 List<DateTime> calendarMonthDays(DateTime month) =>
     VetCalendar.monthDays(month);
@@ -116,18 +117,14 @@ class _AgendaScreenState extends State<AgendaScreen> {
           ),
       ],
     );
-    return isMobile
-        ? MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            child: page,
-          )
-        : page;
+    return page;
   }
 
   Widget _mobileAgenda(List<_AgendaItem> appointments) {
     final width = MediaQuery.sizeOf(context).width;
-    final scale = (width / 390).clamp(0.8, 1.0).toDouble();
+    final scale = (width / 390)
+        .clamp(0.8, MediaQuery.sizeOf(context).width < 600 ? 1.3 : 1.0)
+        .toDouble();
     final textScaler = MediaQuery.textScalerOf(context);
     const selectedDateTop = 350.0;
     final weekdays = const [
@@ -214,23 +211,10 @@ class _AgendaScreenState extends State<AgendaScreen> {
             top: selectedDateTop * scale,
             width: 268 * scale,
             height: selectedDateHeight,
-            child: Container(
+            child: SelectedDateBadge(
               key: const ValueKey('agenda-selected-date'),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: VetColors.pinkOverlay50,
-                border: Border.all(color: VetColors.rose, width: 5 * scale),
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(200 * scale),
-                  bottom: Radius.circular(100 * scale),
-                ),
-              ),
-              child: Text(
-                selectedDateLabel,
-                key: const ValueKey('agenda-selected-date-label'),
-                textAlign: TextAlign.center,
-                style: selectedDateTextStyle,
-              ),
+              label: selectedDateLabel,
+              scale: scale,
             ),
           ),
           if (appointments.isEmpty)

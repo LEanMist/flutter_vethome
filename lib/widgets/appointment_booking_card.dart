@@ -13,7 +13,6 @@ class AppointmentBookingCard extends StatelessWidget {
     super.key,
     required this.service,
     required this.plan,
-    required this.petName,
     required this.date,
     required this.start,
     required this.end,
@@ -37,7 +36,6 @@ class AppointmentBookingCard extends StatelessWidget {
 
   static const _calendarIcon = 'assets/imagens/figma/appointment-calendar.svg';
   static const _clockIcon = 'assets/imagens/figma/appointment-clock.svg';
-  static const _petIcon = 'assets/imagens/figma/appointment-pet-icon.svg';
   static const _addressIcon =
       'assets/imagens/figma/appointment-address-home.svg';
   static const _descriptionIcon =
@@ -47,7 +45,6 @@ class AppointmentBookingCard extends StatelessWidget {
 
   final String service;
   final String plan;
-  final String petName;
   final DateTime date;
   final TimeOfDay? start;
   final TimeOfDay? end;
@@ -289,46 +286,6 @@ class AppointmentBookingCard extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 33,
-            top: 426 + descriptionOffset,
-            width: 28,
-            height: 27.879,
-            child: ExcludeSemantics(
-              child: SvgPicture.asset(
-                _petIcon,
-                key: const ValueKey('appointment-booking-pet-icon'),
-                fit: BoxFit.fill,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 80,
-            top: 430.5 + descriptionOffset,
-            width: 150,
-            height: 19,
-            child: Semantics(
-              label: 'Pet: $petName',
-              child: ExcludeSemantics(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    key: const ValueKey('appointment-booking-pet-name'),
-                    petName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: VetColors.brown,
-                      fontFamily: 'MontserratAlternates',
-                      fontSize: 12 * textScale,
-                      fontWeight: FontWeight.bold,
-                      height: 1,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
           if (showSaveButton)
             Positioned(
               left: 137,
@@ -523,6 +480,15 @@ class AppointmentBookingCard extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
+        backgroundColor: VetColors.pink,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+        titleTextStyle: const TextStyle(
+          fontFamily: 'Comfortaa',
+          fontSize: 21,
+          fontWeight: FontWeight.bold,
+          color: VetColors.brown,
+        ),
         title: const Text('Serviços selecionados'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -534,7 +500,11 @@ class AppointmentBookingCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.circle, color: VetColors.brown, size: 7),
+                    const Icon(
+                      Icons.check_circle_outline,
+                      color: VetColors.brown,
+                      size: 18,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -548,7 +518,11 @@ class AppointmentBookingCard extends StatelessWidget {
           ],
         ),
         actions: [
-          TextButton(
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: VetColors.brown,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Fechar'),
           ),
