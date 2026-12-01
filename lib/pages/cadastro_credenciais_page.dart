@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_vethome/services/autenticacao_supabase.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
+import 'package:flutter_vethome/widgets/campo_cadastro.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -27,6 +28,8 @@ class _CadastroCredenciaisPageState extends State<CadastroCredenciaisPage> {
   final _codigo = TextEditingController();
   bool _enviando = false;
   bool _aguardandoCodigo = false;
+  bool _esconderSenha = true;
+  bool _esconderConfirmacao = true;
 
   @override
   void dispose() {
@@ -115,8 +118,8 @@ class _CadastroCredenciaisPageState extends State<CadastroCredenciaisPage> {
   Future<void> _confirmarCodigo() async {
     if (_enviando) return;
     final codigo = _codigo.text.trim();
-    if (!RegExp(r'^\d{6}$').hasMatch(codigo)) {
-      _mostrarMensagem('Informe o código de 6 dígitos enviado por e-mail.');
+    if (!RegExp(r'^\d{8}$').hasMatch(codigo)) {
+      _mostrarMensagem('Informe o código de 8 dígitos enviado por e-mail.');
       return;
     }
     setState(() => _enviando = true);
@@ -176,98 +179,249 @@ class _CadastroCredenciaisPageState extends State<CadastroCredenciaisPage> {
       backgroundColor: VetCores.rosaFundo,
       title: Text(
         'Cadastro',
-        style: GoogleFonts.comfortaa(color: VetCores.marrom),
-      ),
-    ),
-    body: Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 450),
-          child: Column(
-            children: [
-              if (_aguardandoCodigo) ...[
-                Text(
-                  'Enviamos um código de 6 dígitos para ${_email.text.trim()}. '
-                  'Digite-o para confirmar seu e-mail e continuar o cadastro.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                TextField(
-                  controller: _codigo,
-                  enabled: !_enviando,
-                  autofocus: true,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(6),
-                  ],
-                  onSubmitted: (_) => _confirmarCodigo(),
-                  decoration: const InputDecoration(
-                    labelText: 'Código de confirmação',
-                    counterText: '',
-                  ),
-                ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _enviando ? null : _confirmarCodigo,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: VetCores.marrom,
-                  ),
-                  child: Text(
-                    _enviando ? 'Verificando...' : 'Confirmar código',
-                  ),
-                ),
-                TextButton(
-                  onPressed: _enviando ? null : _reenviarCodigo,
-                  child: const Text('Reenviar código'),
-                ),
-              ] else ...[
-                const Text('Cadastre seu e-mail e senha para continuar.'),
-                const SizedBox(height: 24),
-                TextField(
-                  controller: _email,
-                  enabled: !_enviando,
-                  keyboardType: TextInputType.emailAddress,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                  ],
-                  decoration: const InputDecoration(labelText: 'E-mail'),
-                ),
-                TextField(
-                  controller: _senha,
-                  enabled: !_enviando,
-                  obscureText: true,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                  ],
-                  decoration: const InputDecoration(labelText: 'Senha'),
-                ),
-                TextField(
-                  controller: _confirmacao,
-                  enabled: !_enviando,
-                  obscureText: true,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                  ],
-                  decoration: const InputDecoration(
-                    labelText: 'Confirmar senha',
-                  ),
-                ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _enviando ? null : _cadastrar,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: VetCores.marrom,
-                  ),
-                  child: Text(_enviando ? 'Enviando...' : 'Enviar código'),
-                ),
-              ],
-            ],
-          ),
+        style: GoogleFonts.comfortaa(
+          color: VetCores.marrom,
+          fontWeight: FontWeight.bold,
+          fontSize: 30,
         ),
       ),
+      centerTitle: true,
+    ),
+    body: LayoutBuilder(
+      builder: (context, constraints) {
+        final compacto =
+            constraints.maxWidth < 500 || constraints.maxHeight < 700;
+        final altura = compacto ? 50.0 : 57.0;
+        final largura = compacto ? 400.0 : 500.0;
+        final tamanhoIcone = compacto ? 52.0 : 58.0;
+        final tamanhoIconeInterno = compacto ? 28.0 : 35.0;
+        final fonteLabel = compacto ? 15.0 : 17.0;
+
+        Widget cardCampos(List<Widget> campos) => Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: compacto ? 10 : 16,
+            vertical: compacto ? 16 : 22,
+          ),
+          decoration: BoxDecoration(
+            color: const Color.fromRGBO(255, 255, 255, 0.2),
+            borderRadius: BorderRadius.circular(35),
+            border: Border.all(
+              color: VetCores.rosaEscuro,
+              width: 2.5,
+            ),
+          ),
+          child: Column(children: campos),
+        );
+
+        Widget campo({
+          required String titulo,
+          required IconData icone,
+          required TextEditingController controller,
+          TextInputType? keyboardType,
+          required List<TextInputFormatter> inputFormatters,
+          bool obscureText = false,
+          bool autofocus = false,
+          TextInputAction? textInputAction,
+          ValueChanged<String>? onSubmitted,
+          Widget? suffixIcon,
+        }) => CampoCadastro(
+          titulo: titulo,
+          icone: icone,
+          altura: altura,
+          largura: largura,
+          tamanhoIcone: tamanhoIcone,
+          tamanhoIconeInterno: tamanhoIconeInterno,
+          fonteLabel: fonteLabel,
+          controller: controller,
+          enabled: !_enviando,
+          linhaUnica: true,
+          keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
+          obscureText: obscureText,
+          suffixIcon: suffixIcon,
+          paddingTexto: suffixIcon == null
+              ? null
+              : EdgeInsets.only(left: tamanhoIcone + 12, right: 16),
+          autofocus: autofocus,
+          textInputAction: textInputAction,
+          onSubmitted: onSubmitted,
+        );
+
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 450),
+              child: Column(
+                children: [
+                  if (_aguardandoCodigo) ...[
+                    Text(
+                      'Enviamos um código de 8 dígitos para ${_email.text.trim()}',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.comfortaa(
+                        color: VetCores.marrom,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    SizedBox(height: 20),
+                    Text(
+                      'Digite-o para confirmar seu e-mail e continuar o cadastro:',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.comfortaa(
+                        color: VetCores.marrom,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    cardCampos([
+                      campo(
+                        titulo: 'Código de confirmação',
+                        icone: Icons.lock_outline,
+                        controller: _codigo,
+                        autofocus: true,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(8),
+                        ],
+                        onSubmitted: (_) => _confirmarCodigo(),
+                      ),
+                    ]),
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      onPressed: _enviando ? null : _confirmarCodigo,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: VetCores.marrom,
+                        foregroundColor: VetCores.branco,
+                      ),
+                      child: Text(
+                        _enviando ? 'Verificando...' : 'Confirmar código',
+                        style: GoogleFonts.comfortaa(
+                          color: VetCores.branco,
+                          fontSize: compacto ? 16 : 18,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: _enviando ? null : _reenviarCodigo,
+                      style: TextButton.styleFrom(
+                        foregroundColor: VetCores.marrom,
+                      ),
+                      child: Text(
+                        'Reenviar código',
+                        style: GoogleFonts.comfortaa(
+                          color: VetCores.marrom,
+                          fontSize: compacto ? 16 : 18,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    Text(
+                      'Cadastre seu e-mail e senha para continuar.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.montserratAlternates(
+                        color: VetCores.marrom,
+                        fontSize: compacto ? 16 : 18,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    cardCampos([
+                      campo(
+                        titulo: 'E-mail',
+                        icone: Icons.email,
+                        controller: _email,
+                        keyboardType: TextInputType.emailAddress,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                        ],
+                      ),
+                      SizedBox(height: compacto ? 7 : 10),
+                      campo(
+                        titulo: 'Senha',
+                        icone: Icons.lock,
+                        controller: _senha,
+                        obscureText: _esconderSenha,
+                        suffixIcon: IconButton(
+                          onPressed: _enviando
+                              ? null
+                              : () => setState(
+                                  () => _esconderSenha = !_esconderSenha,
+                                ),
+                          tooltip: _esconderSenha
+                              ? 'Mostrar senha'
+                              : 'Ocultar senha',
+                          color: VetCores.marrom,
+                          icon: Icon(
+                            _esconderSenha
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                                size: compacto ? 28 : 30,
+                          ),
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                        ],
+                      ),
+                      SizedBox(height: compacto ? 7 : 10),
+                      campo(
+                        titulo: 'Confirmar senha',
+                        icone: Icons.lock,
+                        controller: _confirmacao,
+                        obscureText: _esconderConfirmacao,
+                        suffixIcon: IconButton(
+                          onPressed: _enviando
+                              ? null
+                              : () => setState(
+                                  () => _esconderConfirmacao =
+                                      !_esconderConfirmacao,
+                                ),
+                          tooltip: _esconderConfirmacao
+                              ? 'Mostrar confirmação de senha'
+                              : 'Ocultar confirmação de senha',
+                          color: VetCores.marrom,
+                          icon: Icon(
+                            _esconderConfirmacao
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                                size: compacto ? 28 : 30,
+                          ),
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                        ],
+                      ),
+                    ]),
+                    SizedBox(height: 25),
+                    FilledButton(
+                      onPressed: _enviando ? null : _cadastrar,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: VetCores.marrom,
+                        foregroundColor: VetCores.branco,
+                      ),
+                      child: Text(
+                        _enviando ? 'Enviando...' : 'Enviar código',
+                        style: GoogleFonts.comfortaa(
+                          color: VetCores.branco,
+                          fontSize: compacto ? 18 : 20,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     ),
   );
 }

@@ -207,6 +207,7 @@ class _NovoEnderecoState extends State<NovoEndereco> {
             tamanhoIconeInterno: 27,
             fonteLabel: 15,
             controller: controller,
+            linhaUnica: true,
             keyboardType: keyboardType,
             inputFormatters: inputFormatters,
             textCapitalization: TextCapitalization.words,

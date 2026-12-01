@@ -153,25 +153,25 @@ class _LoginPageState extends State<LoginPage> {
       builder: (context, constraints) {
         final bool compacto =
             constraints.maxWidth < 500 || constraints.maxHeight < 700;
-        final double tamanhoLogo = compacto ? 125.0 : 130.0;
+        final double tamanhoLogo = compacto ? 140.0 : 160.0;
         final double espacamentoCampos = compacto ? 10.0 : 20.0;
         final double alturaBotao = compacto ? 56.0 : 70.0;
-        final double larguraBotao = compacto ? 250.0 : 400.0;
+        final double larguraBotao = compacto ? 300.0 : 400.0;
         final double fonteBotao = compacto ? 15.0 : 18.0;
-        final double deslocamentoForma = compacto ? 25.0 : 24.0;
-        final double alturacampos = compacto ? 40.0 : 60.0;
-        final double larguraCampos = compacto ? 220.0 : 270.0;
+        final double deslocamentoForma = compacto ? 35.0 : 24.0;
+        final double alturacampos = compacto ? 43.0 : 60.0;
+        final double larguraCampos = compacto ? 240.0 : 270.0;
 
         return SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620,),
+              constraints: const BoxConstraints(maxWidth: 400,),
               child: Column(
                 children: [
                   SizedBox(
                     height: MediaQuery.paddingOf(context).top +
-                        (compacto ? 40 : 55),
+                        (compacto ? 53 : 60),
                   ),
                   SizedBox(
                     width: double.infinity,
@@ -190,13 +190,13 @@ class _LoginPageState extends State<LoginPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               SizedBox(
-                                height: compacto ? 200 : 300,
+                                height: compacto ? 220 : 300,
                                 child: Stack(
                                   alignment: Alignment.center,
                                   children: [
                                     Positioned(
                                       top: 0,
-                                      child: _pata(compacto ? 0.65 : 1.1),
+                                      child: _pata(compacto ? 0.64 : 1.1),
                                     ),
                                     Positioned(
                                       bottom: 1,
@@ -219,182 +219,39 @@ class _LoginPageState extends State<LoginPage> {
                               SizedBox(height: compacto ? 2 : 26),
 
                               Center(
-                                child: SizedBox(
+                                child: _CampoLogin(
                                   width: larguraCampos,
                                   height: alturacampos,
-                                  child: Container(
-                                    decoration: inset_shadow.BoxDecoration(
-                                      color: VetCores.rosaEscuro25,
-                                      borderRadius: BorderRadius.all(Radius.circular(80),),
-                                      boxShadow: [
-                                        inset_shadow.BoxShadow(
-                                          color: VetCores.sombra,
-                                          blurRadius: 1,
-                                          offset: Offset(2, 2),
-                                          inset: true,
-                                        ),
-                                      ],   
-                                    ),
-                                    child: TextField(
-                                      controller: _emailController,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                                      ],
-                                      keyboardType:
-                                          TextInputType.emailAddress,
-                                      style:
-                                          GoogleFonts.montserratAlternates(
-                                            fontWeight: FontWeight.w500,
-                                            fontSize: compacto ? 14 : 16,
-                                          ),
-                                      decoration: InputDecoration(
-                                        filled: true,
-                                        fillColor: Colors.transparent,
-                                        hintText: 'E-mail',
-                                        hintStyle:
-                                            GoogleFonts.montserratAlternates(
-                                              fontWeight: FontWeight.w500,
-                                              fontSize: compacto ? 14 : 16,
-                                            ),
-                                        contentPadding:
-                                            EdgeInsets.symmetric(
-                                              vertical: compacto ? 10 : 20,
-                                              horizontal: 18,
-                                            ),
-                                        border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(80),
-                                          borderSide: BorderSide.none,
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(80),
-                                          borderSide: const BorderSide(
-                                            width: 1.5,
-                                            color: Color(0xFF68442E),
-                                          ),
-                                        ),
-                                        prefixIcon: Container(
-                                          margin: const EdgeInsets.only(
-                                            left: 1,
-                                            right: 8,
-                                          ),
-                                          width: compacto ? 17 : 54,
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xFFFAD3D5),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Icon(
-                                            Icons.person,
-                                            color: Color(0xFF68442E),
-                                            size: compacto ? 25 : 40,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                  compacto: compacto,
+                                  controller: _emailController,
+                                  titulo: 'E-mail',
+                                  icone: Icons.person,
+                                  keyboardType: TextInputType.emailAddress,
                                 ),
                               ),
 
                               SizedBox(height: espacamentoCampos),
 
                               Center(
-                                child: SizedBox(
+                                child: _CampoLogin(
                                   width: larguraCampos,
                                   height: alturacampos,
-                                  child: Container(
-                                    decoration: inset_shadow.BoxDecoration(
-                                      color: VetCores.rosaEscuro25,
-                                      borderRadius: BorderRadius.all(Radius.circular(80),),
-                                      boxShadow: [
-                                        inset_shadow.BoxShadow(
-                                          color: VetCores.sombra,
-                                          blurRadius: 1,
-                                          offset: Offset(2, 2),
-                                          inset: true,
-                                        ),
-                                      ],   
-                                    ),
-                                    child: TextField(
-                                      controller: _senhaController,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                                      ],
-                                      obscureText: esconderSenha,
-                                      style:
-                                          GoogleFonts.montserratAlternates(
-                                            fontWeight: FontWeight.w500,
-                                            fontSize: compacto ? 14 : 16,
-                                          ),
-                                      decoration: InputDecoration(
-                                        filled: true,
-                                        fillColor: Colors.transparent,
-                                        hintText: 'Senha',
-                                        hintStyle:
-                                            GoogleFonts.montserratAlternates(
-                                              fontWeight: FontWeight.w500,
-                                              fontSize: compacto ? 14 : 16,
-                                            ),
-
-                                        contentPadding:
-                                            EdgeInsets.symmetric(
-                                              vertical: compacto ? 12 : 20,
-                                              horizontal: 18,
-                                            ),
-                                        border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(80),
-                                          borderSide: BorderSide.none,
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(80),
-                                          borderSide: const BorderSide(
-                                            width: 1.5,
-                                            color: Color(0xFF68442E),
-                                          ),
-                                        ),
-                                        prefixIcon: Container(
-                                          margin: const EdgeInsets.only(
-                                            left: 1,
-                                            right: 8,
-                                          ),
-                                          width: compacto ? 17 : 54,
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xFFFAD3D5),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Icon(
-                                            Icons.lock,
-                                            color: Color(0xFF68442E),
-                                            size: compacto ? 25 : 40,
-                                          ),
-                                        ),
-                                        suffixIcon: IconButton(
-                                          onPressed: () {
-                                            setState(() {
-                                              esconderSenha =
-                                                  !esconderSenha;
-                                            });
-                                          },
-                                          color: const Color(0xFF68442E),
-                                          icon: Icon(
-                                            esconderSenha
-                                                ? Icons.visibility
-                                                : Icons.visibility_off,
-                                          ),
-                                          tooltip: esconderSenha
-                                              ? 'Mostrar senha'
-                                              : 'Ocultar senha',
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                  compacto: compacto,
+                                  controller: _senhaController,
+                                  titulo: 'Senha',
+                                  icone: Icons.lock,
+                                  obscureText: esconderSenha,
+                                  onVisibilityToggle: () {
+                                    setState(() {
+                                      esconderSenha = !esconderSenha;
+                                    });
+                                  },
                                 ),
                               ),
+                              SizedBox(height: espacamentoCampos),
                               Center(
                                 child: SizedBox(
-                                  width: compacto ? 250 : 300,
+                                  width: compacto ? 240 : 300,
                                   child: Row(
                                     children: [
                                       Expanded(
@@ -417,10 +274,8 @@ class _LoginPageState extends State<LoginPage> {
                                                   },
                                                   shape:
                                                       const CircleBorder(),
-                                                  activeColor: const Color(
-                                                    0xFF68442E,
-                                                  ),
-                                                  checkColor: Colors.white,
+                                                  activeColor: VetCores.marrom,
+                                                  checkColor: VetCores.branco,
                                                   materialTapTargetSize:
                                                       MaterialTapTargetSize
                                                           .shrinkWrap,
@@ -436,15 +291,11 @@ class _LoginPageState extends State<LoginPage> {
                                                 maxLines: 1,
                                                 overflow:
                                                     TextOverflow.ellipsis,
-                                                style:
-                                                    GoogleFonts.montserratAlternates(
-                                                      color: const Color(
-                                                        0xFF68442E,
-                                                      ),
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                      fontSize: 8,
-                                                    ),
+                                                style: GoogleFonts.montserratAlternates(
+                                                  color: VetCores.marrom,
+                                                  fontWeight: FontWeight.w500,
+                                                  fontSize: 9,
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -467,15 +318,11 @@ class _LoginPageState extends State<LoginPage> {
                                               child: Text(
                                                 'Esqueceu a senha?',
                                                 maxLines: 1,
-                                                style:
-                                                    GoogleFonts.montserratAlternates(
-                                                      color: const Color(
-                                                        0xFF68442E,
-                                                      ),
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                      fontSize: 8,
-                                                    ),
+                                                style: GoogleFonts.montserratAlternates(
+                                                  color: VetCores.marrom,
+                                                  fontWeight: FontWeight.w500,
+                                                  fontSize: 9,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -491,7 +338,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
 
-                    SizedBox(height: compacto ? 40 : 50),
+                    SizedBox(height: compacto ? 50 : 50),
 
                     Center(
                       child: Container(
@@ -503,9 +350,9 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           boxShadow: [
                             inset_shadow.BoxShadow(
-                              color: Color.fromARGB(150, 105, 66, 67),
-                              blurRadius: 2,
-                              offset: Offset(1, 4),
+                              color: VetCores.sombra,
+                              blurRadius: 1,
+                              offset: Offset(2, 2),
                             ),
                           ],
                         ),
@@ -515,8 +362,8 @@ class _LoginPageState extends State<LoginPage> {
                             TextButton(
                               onPressed: entrar,
                               style: TextButton.styleFrom(
-                                backgroundColor: const Color(0xFFC08081),
-                                foregroundColor: const Color(0xFF68442E),
+                                backgroundColor: VetCores.marrom,
+                                foregroundColor: VetCores.branco,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(80),
@@ -556,7 +403,7 @@ class _LoginPageState extends State<LoginPage> {
                         Expanded(
                           child: Container(
                             height: 1.5,
-                            color: const Color(0xFF68442E),
+                            color: VetCores.marrom50,
                           ),
                         ),
 
@@ -567,7 +414,7 @@ class _LoginPageState extends State<LoginPage> {
                           child: Text(
                             'Ou continue com',
                             style: GoogleFonts.montserratAlternates(
-                              color: const Color(0xFF68442E),
+                              color: VetCores.marrom75,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
@@ -576,7 +423,7 @@ class _LoginPageState extends State<LoginPage> {
                         Expanded(
                           child: Container(
                             height: 1.5,
-                            color: const Color(0xFF68442E),
+                            color: VetCores.marrom50,
                           ),
                         ),
                       ],
@@ -658,22 +505,15 @@ class _LoginPageState extends State<LoginPage> {
       child: Container(
         width: largura,
         height: altura,
-        decoration: const BoxDecoration(
-          color: Color(0xFFC08081),
+        decoration:  inset_shadow.BoxDecoration(
+          color: VetCores.rosaEscuro,
           borderRadius: BorderRadius.all(Radius.circular(50)),
           boxShadow: [
-            // sombra projetada
-            BoxShadow(
-              color: Color.fromARGB(80, 105, 66, 67),
-              blurRadius: 10,
-              offset: Offset(5, 7),
-            ),
-
-            // brilho
-            BoxShadow(
-              color: Color.fromARGB(100, 255, 255, 255),
-              blurRadius: 5,
-              offset: Offset(-4, -4),
+            inset_shadow.BoxShadow(
+              color: VetCores.sombra,
+              blurRadius: 1,
+              offset: Offset(2, 2),
+              inset: true,
             ),
           ],
         ),
@@ -697,14 +537,14 @@ class _LoginPageState extends State<LoginPage> {
             key: key,
             width: largura + 18,
             height: altura + 18,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFAD3D5),
+            decoration: inset_shadow.BoxDecoration(
+              color: VetCores.rosaFundo,
               borderRadius: BorderRadius.circular(50),
-              boxShadow: const [
+              boxShadow: [
                 inset_shadow.BoxShadow(
-                  color: Color.fromARGB(190, 75, 42, 43),
-                  blurRadius: 6,
-                  offset: Offset(-4, -1),
+                  color: VetCores.sombra,
+                  blurRadius: 1,
+                  offset: Offset(2, 2),
                   inset: true,
                 ),
               ],
@@ -726,46 +566,46 @@ class _LoginPageState extends State<LoginPage> {
         children: [
           // Dedo superior esquerdo
           Positioned(
-            top: -30 * escala,
-            left: 65 * escala,
+            top: -10 * escala,
+            left: 60 * escala,
             child: _almofadaComContorno(
               key: const ValueKey('pata-dedo-superior-esquerdo'),
-              largura: 58 * escala,
-              altura: 85 * escala,
+              largura: 60 * escala,
+              altura: 90 * escala,
               rotacao: -0.25,
             ),
           ),
 
           // Dedo superior direito
           Positioned(
-            top: -30 * escala,
-            right: 65 * escala,
+            top: -10 * escala,
+            right: 60 * escala,
             child: _almofadaComContorno(
               key: const ValueKey('pata-dedo-superior-direito'),
-              largura: 58 * escala,
-              altura: 85 * escala,
+              largura: 60 * escala,
+              altura: 90 * escala,
               rotacao: 0.25,
             ),
           ),
 
           // Dedo inferior esquerdo
           Positioned(
-            top: 90 * escala,
-            left: -70 * escala,
+            top: 100 * escala,
+            left: -80 * escala,
             child: _almofadaComContorno(
-              largura: 58 * escala,
-              altura: 85 * escala,
+              largura: 60 * escala,
+              altura: 90 * escala,
               rotacao: -0.45,
             ),
           ),
 
           // Dedo inferior direito
           Positioned(
-            top: 90 * escala,
-            right: -70 * escala,
+            top: 100 * escala,
+            right: -80 * escala,
             child: _almofadaComContorno(
-              largura: 58 * escala,
-              altura: 85 * escala,
+              largura: 60 * escala,
+              altura: 90 * escala,
               rotacao: 0.45,
             ),
           ),
@@ -775,10 +615,118 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
+class _CampoLogin extends StatelessWidget {
+  const _CampoLogin({
+    required this.width,
+    required this.height,
+    required this.compacto,
+    required this.controller,
+    required this.titulo,
+    required this.icone,
+    this.keyboardType,
+    this.obscureText = false,
+    this.onVisibilityToggle,
+  });
+
+  final double width;
+  final double height;
+  final bool compacto;
+  final TextEditingController controller;
+  final String titulo;
+  final IconData icone;
+  final TextInputType? keyboardType;
+  final bool obscureText;
+  final VoidCallback? onVisibilityToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = GoogleFonts.montserratAlternates(
+      color: VetCores.marrom,
+      fontWeight: FontWeight.w500,
+      fontSize: compacto ? 15 : 16,
+    );
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Container(
+        decoration: inset_shadow.BoxDecoration(
+          color: VetCores.rosaEscuro25,
+          borderRadius: BorderRadius.all(Radius.circular(80)),
+          boxShadow: [
+            inset_shadow.BoxShadow(
+              color: VetCores.sombra,
+              blurRadius: 1,
+              offset: Offset(2, 2),
+              inset: true,
+            ),
+          ],
+        ),
+        child: TextField(
+          controller: controller,
+          inputFormatters: [
+            FilteringTextInputFormatter.deny(RegExp(r'\s')),
+          ],
+          keyboardType: keyboardType,
+          obscureText: obscureText,
+          style: estilo,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: Colors.transparent,
+            hintText: titulo,
+            hintStyle: estilo,
+            contentPadding: EdgeInsets.symmetric(
+              vertical: compacto ? (onVisibilityToggle == null ? 10 : 12) : 20,
+              horizontal: 18,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(80),
+              borderSide: BorderSide.none,
+            ),
+           
+            prefixIcon: Container(
+              margin: EdgeInsets.only(left: 0, right: 8),
+              width: compacto ? 42 : 54,
+              height: compacto ? 42 : 54,
+              decoration: inset_shadow.BoxDecoration(
+                color: VetCores.rosaFundo,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  inset_shadow.BoxShadow(
+                    color: VetCores.sombra,
+                    blurRadius: 1,
+                    offset: Offset(2, 1),
+                    inset: true,
+                  ),
+                ],
+              ),
+              child: Icon(
+                icone,
+                color: VetCores.marrom50,
+                size: compacto ? 30 : 40,
+              ),
+            ),
+            suffixIcon: onVisibilityToggle == null
+                ? null
+                : IconButton(
+                    onPressed: onVisibilityToggle,
+                    color: VetCores.marrom,
+                    icon: Icon(
+                      obscureText ? Icons.visibility : Icons.visibility_off,
+                    ),
+                    tooltip: obscureText ? 'Mostrar senha' : 'Ocultar senha',
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class FormaLoginPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path();
+    
 
     // Começa mais abaixo, com uma pequena curva arredondada entre as almofadas
     path.moveTo(size.width * 0.50, size.height * 0.12);
@@ -857,7 +805,7 @@ class FormaLoginPainter extends CustomPainter {
 
     // Sombra externa
     final sombra = Paint()
-      ..color = const Color.fromARGB(55, 105, 66, 67)
+      ..color = VetCores.sombra
       ..style = PaintingStyle.fill
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
 

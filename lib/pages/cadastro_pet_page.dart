@@ -299,6 +299,7 @@ class _CadastroPetPage extends State<CadastroPetPage> {
                               tamanhoIconeInterno: tamanhoIconeInterno,
                               fonteLabel: fonteLabel,
                               controller: tipoController,
+                              linhaUnica: true,
                               errorText:
                                   _errors['Selecione um tipo de animal válido.'],
                               keyboardType: TextInputType.none,
@@ -315,6 +316,7 @@ class _CadastroPetPage extends State<CadastroPetPage> {
                               tamanhoIconeInterno: tamanhoIconeInterno,
                               fonteLabel: fonteLabel,
                               controller: nomeController,
+                              linhaUnica: true,
                               errorText:
                                   _errors['Nome do animal é obrigatório.'],
                               onChanged: (_) => _errors.remove(
@@ -336,6 +338,7 @@ class _CadastroPetPage extends State<CadastroPetPage> {
                                     tamanhoIconeInterno: tamanhoIconeInterno,
                                     fonteLabel: fonteLabel,
                                     controller: generoController,
+                                    linhaUnica: true,
                                     keyboardType: TextInputType.none,
                                     onTap: _selecionarGenero,
                                   ),
@@ -351,6 +354,7 @@ class _CadastroPetPage extends State<CadastroPetPage> {
                                     tamanhoIconeInterno: tamanhoIconeInterno,
                                     fonteLabel: fonteLabel,
                                     controller: pesoController,
+                                    linhaUnica: true,
                                     keyboardType:
                                         const TextInputType.numberWithOptions(
                                           decimal: true,
@@ -376,6 +380,7 @@ class _CadastroPetPage extends State<CadastroPetPage> {
                               tamanhoIconeInterno: tamanhoIconeInterno,
                               fonteLabel: fonteLabel,
                               controller: dataController,
+                              linhaUnica: true,
                               errorText:
                                   _errors['Data de nascimento não pode ser futura.'],
                               onChanged: (_) => _errors.remove(
@@ -396,6 +401,7 @@ class _CadastroPetPage extends State<CadastroPetPage> {
                               tamanhoIconeInterno: tamanhoIconeInterno,
                               fonteLabel: fonteLabel,
                               controller: racaController,
+                              linhaUnica: true,
                               errorText: _errors['Raça é obrigatória.'],
                               onChanged: (_) =>
                                   _errors.remove('Raça é obrigatória.'),
@@ -406,6 +412,7 @@ class _CadastroPetPage extends State<CadastroPetPage> {
                       const SizedBox(height: 30),
 
                       BotaoCadastro(
+                        texto: 'Cadastrar',
                         largura: larguraBotao,
                         altura: alturaBotao,
                         fonte: fonteBotao,

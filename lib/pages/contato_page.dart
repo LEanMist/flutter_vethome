@@ -69,7 +69,7 @@ class _ChatContatoState extends State<ChatContato> {
   List<MensagemContato> _mensagens = [];
   Timer? _timer;
   bool _carregando = true;
-  bool _atualizando = false;
+  Completer<void>? _atualizacaoEmCurso;
   bool _enviando = false;
   bool _marcando = false;
   String? _erro;
@@ -103,18 +103,48 @@ class _ChatContatoState extends State<ChatContato> {
   bool get _visivel =>
       widget.ativo && (ModalRoute.of(context)?.isCurrent ?? true);
 
+  (int, double)? _ancoraVisivel() {
+    final area = _areaLista.currentContext?.findRenderObject();
+    if (area is! RenderBox || !area.hasSize) return null;
+    final origem = area.localToGlobal(Offset.zero);
+    final limites = origem & area.size;
+    for (final mensagem in _mensagens) {
+      final caixa = _chavesMensagens[mensagem.id]?.currentContext
+          ?.findRenderObject();
+      if (caixa is RenderBox && caixa.hasSize) {
+        final posicao = caixa.localToGlobal(Offset.zero);
+        if (limites.overlaps(posicao & caixa.size)) {
+          return (mensagem.id, posicao.dy - origem.dy);
+        }
+      }
+    }
+    return null;
+  }
+
   Future<void> _atualizar({bool irAoFim = false}) async {
-    if (!mounted || !_visivel || _atualizando) return;
-    _atualizando = true;
-    final estavaNoFim =
-        !_lista.hasClients ||
-        _lista.position.maxScrollExtent - _lista.offset < 80;
+    if (!mounted || !_visivel) return;
+    final atualizacaoEmCurso = _atualizacaoEmCurso;
+    if (atualizacaoEmCurso != null) {
+      if (irAoFim) {
+        await atualizacaoEmCurso.future;
+        if (mounted && _visivel) await _atualizar(irAoFim: true);
+      }
+      return;
+    }
+    final concluida = Completer<void>();
+    _atualizacaoEmCurso = concluida;
     try {
       final mensagens = await widget.contatoRepository.mensagens(
         widget.usuarioId,
       );
       if (!mounted || !_visivel) return;
       final tinhaMensagens = _mensagens.isNotEmpty;
+      final estavaNoFim =
+          !_lista.hasClients ||
+          _lista.offset - _lista.position.minScrollExtent < 80;
+      final ancora = !irAoFim && tinhaMensagens && !estavaNoFim
+          ? _ancoraVisivel()
+          : null;
       setState(() {
         _mensagens = mensagens;
         _carregando = false;
@@ -125,7 +155,21 @@ class _ChatContatoState extends State<ChatContato> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_visivel) return;
         if (_lista.hasClients && (irAoFim || !tinhaMensagens || estavaNoFim)) {
-          _lista.jumpTo(_lista.position.maxScrollExtent);
+          _lista.jumpTo(_lista.position.minScrollExtent);
+        } else if (_lista.hasClients && ancora != null) {
+          final area = _areaLista.currentContext?.findRenderObject();
+          final caixa = _chavesMensagens[ancora.$1]?.currentContext
+              ?.findRenderObject();
+          if (area is RenderBox && caixa is RenderBox && caixa.hasSize) {
+            final posicaoAtual =
+                caixa.localToGlobal(Offset.zero).dy -
+                area.localToGlobal(Offset.zero).dy;
+            final posicao = (_lista.offset + ancora.$2 - posicaoAtual).clamp(
+              _lista.position.minScrollExtent,
+              _lista.position.maxScrollExtent,
+            );
+            _lista.jumpTo(posicao);
+          }
         }
         _agendarLeitura();
       });
@@ -138,7 +182,8 @@ class _ChatContatoState extends State<ChatContato> {
         });
       }
     } finally {
-      _atualizando = false;
+      _atualizacaoEmCurso = null;
+      concluida.complete();
     }
   }
 
@@ -318,16 +363,30 @@ class _ChatContatoState extends State<ChatContato> {
                                   child: ListView.builder(
                                     key: _areaLista,
                                     controller: _lista,
+                                    reverse: true,
                                     padding: const EdgeInsets.all(4),
                                     itemCount: _mensagens.length,
+                                    findChildIndexCallback: (key) {
+                                      if (key is! ValueKey<int>) return null;
+                                      final index = _mensagens.indexWhere(
+                                        (m) => m.id == key.value,
+                                      );
+                                      return index < 0
+                                          ? null
+                                          : _mensagens.length - 1 - index;
+                                    },
                                     itemBuilder: (context, index) {
-                                      final m = _mensagens[index];
+                                      final m =
+                                          _mensagens[_mensagens.length -
+                                              1 -
+                                              index];
                                       final enviada =
                                           m.autorId ==
                                           widget
                                               .contatoRepository
                                               .usuarioAutenticadoId;
                                       return _MensagemChat(
+                                        key: ValueKey(m.id),
                                         chaveTexto: _chavesMensagens
                                             .putIfAbsent(
                                               m.id,
@@ -411,6 +470,7 @@ class _ChatContatoState extends State<ChatContato> {
 
 class _MensagemChat extends StatelessWidget {
   const _MensagemChat({
+    super.key,
     required this.chaveTexto,
     required this.nome,
     required this.texto,

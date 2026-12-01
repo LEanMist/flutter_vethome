@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset_shadow;
 import 'package:flutter_vethome/models/usuario.dart';
 import 'package:flutter_vethome/pages/login_page.dart';
 import 'package:flutter_vethome/pages/menu_page.dart';
@@ -7,6 +8,39 @@ import 'package:flutter_vethome/repositories/usuario_repository.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
 
 void main() {
+  for (final tamanho in [const Size(390, 844), const Size(800, 900)]) {
+    testWidgets('campos mantêm o visual e a visibilidade da senha em $tamanho', (tester) async {
+      await tester.binding.setSurfaceSize(tamanho);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MaterialApp(home: LoginPage()));
+
+      final campos = find.byType(TextField);
+      final compacto = tamanho.width < 500 || tamanho.height < 700;
+      for (var i = 0; i < 2; i++) {
+        expect(tester.getSize(campos.at(i)), Size(compacto ? 220 : 270, compacto ? 40 : 60));
+        final fundo = find.ancestor(
+          of: campos.at(i),
+          matching: find.byWidgetPredicate((widget) =>
+              widget is Container &&
+              widget.decoration is inset_shadow.BoxDecoration &&
+              (widget.decoration as inset_shadow.BoxDecoration).color == VetCores.rosaEscuro25),
+        );
+        expect(fundo, findsOneWidget);
+        expect(tester.widget<TextField>(campos.at(i)).decoration!.hintText, i == 0 ? 'E-mail' : 'Senha');
+      }
+      expect(find.text('E-mail'), findsNothing);
+      expect(find.text('Senha'), findsNothing);
+      expect(tester.widget<TextField>(campos.at(1)).obscureText, isTrue);
+      await tester.tap(find.byTooltip('Mostrar senha'));
+      await tester.pump();
+      expect(tester.widget<TextField>(campos.at(1)).obscureText, isFalse);
+      await tester.tap(find.byTooltip('Ocultar senha'));
+      await tester.pump();
+      expect(tester.widget<TextField>(campos.at(1)).obscureText, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('rejects empty credentials', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));

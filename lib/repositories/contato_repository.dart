@@ -55,6 +55,8 @@ class ConversaContato {
 
 abstract interface class ContatoStore {
   String get usuarioAutenticadoId;
+
+  /// Retorna as mensagens da mais antiga à mais recente, por ID.
   Future<List<MensagemContato>> mensagens(String usuarioId);
   Future<List<ConversaContato>> conversasVeterinaria();
   Future<void> enviar(String usuarioId, String texto);
@@ -85,7 +87,7 @@ class ContatoRepository implements ContatoStore {
           .from('mensagens')
           .select('id, usuario_id, autor_id, texto, criada_em, lida_em')
           .eq('usuario_id', usuarioId)
-          .order('id')
+          .order('id', ascending: true)
           .range(inicio, inicio + tamanhoPagina - 1);
       mensagens.addAll(rows.map(MensagemContato.fromMap));
       if (rows.length < tamanhoPagina) break;

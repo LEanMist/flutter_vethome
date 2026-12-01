@@ -6,8 +6,104 @@ import 'package:flutter_vethome/pages/cadastro_page.dart';
 import 'package:flutter_vethome/pages/menu_page.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
 import 'package:flutter_vethome/services/cep_lookup_service.dart';
+import 'package:flutter_vethome/widgets/campo_cadastro.dart';
 
 void main() {
+  testWidgets('campos longos mantêm uma linha com rolagem horizontal', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: InformacoesCadastroPage()));
+
+    for (final titulo in ['Nome Completo', 'CPF', 'Telefone/Celular', 'Endereço']) {
+      final campo = find.byWidgetPredicate(
+        (widget) => widget is CampoCadastro && widget.titulo == titulo,
+      );
+      final texto = find.descendant(of: campo, matching: find.byType(TextField));
+      await tester.ensureVisible(texto);
+      await tester.enterText(
+        texto,
+        '12345678901234567890123456789012345678901234567890',
+      );
+      await tester.pumpAndSettle();
+
+      final textField = tester.widget<TextField>(texto);
+      expect(textField.maxLines, 1);
+      expect(textField.expands, isFalse);
+      expect(textField.controller!.text.length, 50);
+      final scroll = find.descendant(of: texto, matching: find.byType(Scrollable));
+      final posicao = tester.state<ScrollableState>(scroll).position;
+      expect(posicao.axis, Axis.horizontal);
+      expect(posicao.maxScrollExtent, greaterThan(0));
+      await tester.drag(texto, const Offset(200, 0));
+      await tester.pumpAndSettle();
+      expect(posicao.pixels, lessThan(posicao.maxScrollExtent));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('erros ficam abaixo dos campos e desaparecem ao corrigir', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: InformacoesCadastroPage()));
+    await tester.ensureVisible(find.text('Cadastrar'));
+    await tester.tap(find.text('Cadastrar'));
+    await tester.pumpAndSettle();
+
+    Finder campo(String titulo) => find.byWidgetPredicate(
+      (widget) => widget is CampoCadastro && widget.titulo == titulo,
+    );
+    final cpf = campo('CPF');
+    final campoCpf = find.descendant(of: cpf, matching: find.byType(TextField));
+    final erroCpf = find.descendant(
+      of: cpf,
+      matching: find.text('Informe um CPF válido.'),
+    );
+    await tester.ensureVisible(cpf);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(erroCpf).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(campoCpf).dy),
+    );
+    expect(
+      tester.getBottomLeft(erroCpf).dy,
+      lessThanOrEqualTo(tester.getTopLeft(campo('Telefone/Celular')).dy),
+    );
+    expect(tester.widget<TextField>(campoCpf).decoration!.errorText, isNull);
+
+    final senha = campo('Senha');
+    final campoSenha = find.descendant(
+      of: senha,
+      matching: find.byType(TextField),
+    );
+    final erroSenha = find.descendant(
+      of: senha,
+      matching: find.text(
+        'Use 8 caracteres ou mais, com letras maiúsculas, minúsculas e números.',
+      ),
+    );
+    await tester.ensureVisible(senha);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(erroSenha).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(campoSenha).dy),
+    );
+    expect(
+      tester.getBottomLeft(erroSenha).dy,
+      lessThanOrEqualTo(tester.getTopLeft(campo('Confirmar Senha')).dy),
+    );
+    expect(tester.getSize(erroSenha).height, greaterThan(20));
+
+    await tester.ensureVisible(campoCpf);
+    await tester.enterText(campoCpf, '52998224725');
+    await tester.pump();
+    expect(erroCpf, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('cadastro filtra espaços nas credenciais e aceita apenas dígitos no número', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: InformacoesCadastroPage()));
     for (final index in [11, 12, 13, 14]) {

@@ -70,10 +70,10 @@ void main() {
 
     await AutenticacaoSupabase(
       client,
-    ).confirmarCodigoCadastro(' USER@example.test ', '123456');
+    ).confirmarCodigoCadastro(' USER@example.test ', '01234567');
 
     expect(body['email'], 'user@example.test');
-    expect(body['token'], '123456');
+    expect(body['token'], '01234567');
     expect(body['type'], 'signup');
     expect(client.auth.currentUser?.emailConfirmedAt, isNotNull);
   });

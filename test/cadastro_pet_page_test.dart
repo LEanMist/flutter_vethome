@@ -6,6 +6,44 @@ import 'package:flutter_vethome/themes/vet_cores.dart';
 import 'package:flutter_vethome/widgets/campo_cadastro.dart';
 
 void main() {
+  testWidgets('campos do cadastro do pet usam uma linha com rolagem', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CadastroPetPage(
+          usuarioId: 'usuario-1',
+          destinoBuilder: (_) => const SizedBox.shrink(),
+        ),
+      ),
+    );
+    for (final campo in tester.widgetList<TextField>(find.byType(TextField))) {
+      expect(campo.maxLines, 1);
+      expect(campo.expands, isFalse);
+    }
+    final nome = find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) => widget is CampoCadastro && widget.titulo == 'Nome do animal',
+      ),
+      matching: find.byType(TextField),
+    );
+    const valor = 'Um nome muito comprido para o animal de estimação';
+    await tester.enterText(nome, valor);
+    await tester.pumpAndSettle();
+    final scroll = tester.state<ScrollableState>(
+      find.descendant(of: nome, matching: find.byType(Scrollable)),
+    );
+    expect(tester.widget<TextField>(nome).controller!.text, valor);
+    expect(scroll.position.axis, Axis.horizontal);
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    await tester.drag(nome, const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(scroll.position.pixels, lessThan(scroll.position.maxScrollExtent));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('cadastro valida peso e salva vírgula e zeros corretamente', (
     tester,
   ) async {

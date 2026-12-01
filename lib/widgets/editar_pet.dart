@@ -155,7 +155,6 @@ class _EditarPetState extends State<EditarPet> {
     List<TextInputFormatter>? inputFormatters,
     double? tamanhoIcone,
     double? tamanhoFonte,
-    bool linhaUnica = false,
   }) {
     return CampoCadastro(
       titulo: titulo,
@@ -170,7 +169,7 @@ class _EditarPetState extends State<EditarPet> {
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
       onTap: onTap,
-      linhaUnica: linhaUnica,
+      linhaUnica: true,
       paddingTexto: tamanhoIcone == null
           ? null
           : EdgeInsets.only(left: tamanhoIcone + 4, right: 4),
@@ -233,7 +232,6 @@ class _EditarPetState extends State<EditarPet> {
                               compacto: compacto,
                               tamanhoIcone: tamanhoIcone,
                               tamanhoFonte: tamanhoFonte,
-                              linhaUnica: true,
                               onTap: _selecionarGenero,
                             ),
                           ),
@@ -247,7 +245,6 @@ class _EditarPetState extends State<EditarPet> {
                               compacto: compacto,
                               tamanhoIcone: tamanhoIcone,
                               tamanhoFonte: tamanhoFonte,
-                              linhaUnica: true,
                               keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true,
                               ),

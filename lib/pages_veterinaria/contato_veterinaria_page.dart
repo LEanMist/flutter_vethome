@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset_shadow;
+
 import 'package:flutter_vethome/pages/contato_page.dart';
 import 'package:flutter_vethome/repositories/contato_repository.dart';
 import 'package:flutter_vethome/themes/vet_cores.dart';
@@ -157,66 +159,152 @@ class _ContatoVeterinariaPageState extends State<ContatoVeterinariaPage> {
                           : const SizedBox.shrink()
                     : Center(
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 500),
-                          child: Scrollbar(
-                            child: ListView.separated(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              itemCount: _conversas.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 10),
-                              itemBuilder: (context, index) {
-                                final conversa = _conversas[index];
-                                return Material(
-                                  color: VetCores.rosaEscuro25,
-                                  borderRadius: BorderRadius.circular(24),
-                                  child: ListTile(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 6,
-                                    ),
-                                    leading: const CircleAvatar(
-                                      backgroundColor: VetCores.marrom,
-                                      foregroundColor: VetCores.branco,
-                                      child: Icon(Icons.person),
-                                    ),
-                                    title: Text(
-                                      conversa.nome,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.comfortaa(
-                                        color: VetCores.marrom,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      conversa.ultimaMensagem,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.comfortaa(
-                                        color: VetCores.marrom75,
-                                      ),
-                                    ),
-                                    trailing: conversa.naoLidas > 0
-                                        ? CircleAvatar(
-                                            radius: 15,
-                                            backgroundColor: VetCores.marrom,
-                                            foregroundColor: VetCores.branco,
-                                            child: Text(
-                                              conversa.naoLidas > 99
-                                                  ? '99+'
-                                                  : '${conversa.naoLidas}',
-                                              style: const TextStyle(
-                                                fontSize: 12,
+                          constraints: BoxConstraints(maxWidth: 500),
+                          child: Container(
+                            margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                            decoration: BoxDecoration(
+                              color: VetCores.rosaEscuro25,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(24),
+                              child: Scrollbar(
+                                child: ListView.separated(
+                                  padding: const EdgeInsets.all(16),
+                                  itemCount: _conversas.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 10),
+                                  itemBuilder: (context, index) {
+                                    final conversa = _conversas[index];
+                                    return Stack(
+                                      children: [
+                                        Container(
+                                          decoration: inset_shadow.BoxDecoration(
+                                            color: VetCores.rosaEscuro50,
+                                            borderRadius: BorderRadius.circular(30),
+                                            boxShadow: [
+                                              inset_shadow.BoxShadow(
+                                                color: VetCores.sombra,
+                                                blurRadius: 1,
+                                                offset: Offset(2, 2),
+                                                inset: true,
+                                              ),
+                                            ],
+                                          ),
+                                          child: Material(
+                                            color: Colors.transparent,
+                                            borderRadius: BorderRadius.circular(
+                                              30,
+                                            ),
+                                            clipBehavior: Clip.antiAlias,
+                                            child: InkWell(
+                                              onTap: () => _abrir(conversa),
+                                              child: ConstrainedBox(
+                                                constraints: BoxConstraints(
+                                                  minHeight: 60,
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    Container(
+                                                      width: 60,
+                                                      height: 60,
+                                                      decoration: inset_shadow.BoxDecoration(
+                                                            color: VetCores.rosaFundo,
+                                                            shape: BoxShape.circle,
+                                                            boxShadow: [
+                                                              inset_shadow.BoxShadow(
+                                                                color: VetCores.sombra,
+                                                                blurRadius: 1,
+                                                                offset: Offset(2, 1),
+                                                                inset: true,
+                                                              ),
+                                                            ],
+                                                          ),
+                                                      child: Icon(
+                                                        Icons.person,
+                                                        color: VetCores.marrom75,
+                                                        size: 40,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 12),
+                                                    Expanded(
+                                                      child: Padding(
+                                                        padding: EdgeInsets.only(
+                                                          top: 8,
+                                                          bottom: 8,
+                                                          right:
+                                                              conversa.naoLidas >
+                                                                  0
+                                                              ? 32
+                                                              : 12,
+                                                        ),
+                                                        child: Column( 
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          mainAxisSize: MainAxisSize.min,
+                                                          children: [
+                                                            Text(
+                                                              conversa.nome,
+                                                              maxLines: 1,
+                                                              overflow: TextOverflow.ellipsis,
+                                                              style: GoogleFonts.montserratAlternates(
+                                                                color: VetCores.marrom,
+                                                                fontWeight:FontWeight.w500,
+                                                                fontSize: 18,
+                                                              ),
+                                                            ),
+                                                            SizedBox(height: 2),
+                                                            Text(
+                                                              conversa.ultimaMensagem,
+                                                              maxLines: 1,
+                                                              overflow:TextOverflow.ellipsis,
+                                                              style: GoogleFonts.comfortaa(
+                                                                color: VetCores.marrom75,
+                                                                fontSize: 12,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                          )
-                                        : null,
-                                    onTap: () => _abrir(conversa),
-                                  ),
-                                );
-                              },
+                                          ),
+                                        ),
+                                        if (conversa.naoLidas > 0)
+                                          Positioned(
+                                            top: 0,
+                                            right: 0,
+                                            child: IgnorePointer(
+                                              child: Semantics(
+                                                label:
+                                                    '${conversa.naoLidas} mensagens não lidas',
+                                                child: ExcludeSemantics(
+                                                  child: CircleAvatar(
+                                                    radius: 14,
+                                                    backgroundColor:
+                                                        VetCores.rosaFundo,
+                                                    foregroundColor:
+                                                        VetCores.marrom,
+                                                    child: Text(
+                                                      conversa.naoLidas > 99
+                                                          ? '99+'
+                                                          : '${conversa.naoLidas}',
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ),
                             ),
                           ),
                         ),

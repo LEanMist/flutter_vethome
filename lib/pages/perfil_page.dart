@@ -203,8 +203,7 @@ class _PerfilPage extends State<PerfilPage> {
 
   Future<void> _editarDataNascimento() async {
     final usuario = _usuarioAtual;
-    final veterinaria = _veterinariaAtual;
-    if (usuario == null && veterinaria == null) {
+    if (usuario == null) {
       _mostrarMensagem('Cadastre um usuário antes de editar o perfil.');
       return;
     }
@@ -212,22 +211,13 @@ class _PerfilPage extends State<PerfilPage> {
     final hoje = DateTime.now();
     final data = await showDatePicker(
       context: context,
-      initialDate: veterinaria?.dataNascimento ?? usuario?.dataNascimento ?? DateTime(hoje.year - 18),
+      initialDate: usuario.dataNascimento ?? DateTime(hoje.year - 18),
       firstDate: DateTime(1900),
       lastDate: hoje,
     );
 
     if (!mounted || data == null) return;
-    if (veterinaria != null) {
-      try {
-        await widget.veterinariaRepository!.salvarPersistido(veterinaria.copyWith(dataNascimento: data));
-        if (mounted) setState(() {});
-      } catch (error) {
-        if (mounted) _mostrarMensagem('Não foi possível atualizar os dados: $error');
-      }
-    } else {
-      await _salvarUsuario(usuario!.copyWith(dataNascimento: data));
-    }
+    await _salvarUsuario(usuario.copyWith(dataNascimento: data));
   }
 
   @override
@@ -235,7 +225,7 @@ class _PerfilPage extends State<PerfilPage> {
     final usuario = _usuarioAtual;
     final veterinaria = _veterinariaAtual;
     final fotoPerfilPath = veterinaria?.fotoPerfilPath ?? usuario?.fotoPerfilPath ?? _fotoPerfilPath;
-    final dataNascimento = veterinaria?.dataNascimento ?? usuario?.dataNascimento;
+    final dataNascimento = usuario?.dataNascimento;
     final dataNascimentoFormatada = dataNascimento == null
         ? 'Data de nascimento não cadastrada'
         : '${dataNascimento.day.toString().padLeft(2, '0')}/'
@@ -294,7 +284,7 @@ class _PerfilPage extends State<PerfilPage> {
                   ),
                 ),
                 SizedBox(height: compacto ? 20 : 30),
-                Row(
+                if (widget.veterinariaRepository == null) Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
@@ -337,16 +327,18 @@ class _PerfilPage extends State<PerfilPage> {
                         compacto: compacto,
                         onTap: _editarNome,
                       ),
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: VetCores.marrom25,
-                      ),
-                      Opcao(
-                        texto: 'Mudar Data de Nascimento',
-                        compacto: compacto,
-                        onTap: _editarDataNascimento,
-                      ),
+                      if (widget.veterinariaRepository == null) ...[
+                        Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: VetCores.marrom25,
+                        ),
+                        Opcao(
+                          texto: 'Mudar Data de Nascimento',
+                          compacto: compacto,
+                          onTap: _editarDataNascimento,
+                        ),
+                      ],
                     ],
                   ),
                 ),

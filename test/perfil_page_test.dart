@@ -1,10 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_vethome/models/usuario.dart';
+import 'package:flutter_vethome/models/veterinaria.dart';
 import 'package:flutter_vethome/pages/perfil_page.dart';
 import 'package:flutter_vethome/repositories/usuario_repository.dart';
+import 'package:flutter_vethome/repositories/veterinaria_repository.dart';
 
 void main() {
+  for (final data in [null, DateTime(1990, 5, 20)]) {
+    testWidgets('perfil da veterinária não exibe data de nascimento: $data', (
+      tester,
+    ) async {
+      final repository = InMemoryVeterinariaRepository(
+        veterinaria: Veterinaria(
+          id: 'vet-1',
+          nome: 'VetHome',
+          email: 'vet@example.test',
+          dataNascimento: data,
+          genero: null,
+          telefone: '',
+        ),
+        senha: 'SenhaForte1',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PerfilPage(
+              veterinariaRepository: repository,
+              veterinariaId: 'vet-1',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('VetHome'), findsOneWidget);
+      expect(find.text('Data de nascimento não cadastrada'), findsNothing);
+      expect(find.text('20/05/1990'), findsNothing);
+      expect(find.byIcon(Icons.cake_outlined), findsNothing);
+      expect(find.text('Mudar Data de Nascimento'), findsNothing);
+      expect(find.text('Mudar foto de perfil'), findsOneWidget);
+      await tester.tap(find.text('Mudar Nome de Perfil'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Clínica Vet');
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+      expect(repository.findById('vet-1')!.nome, 'Clínica Vet');
+      expect(repository.findById('vet-1')!.dataNascimento, data);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'opens photo source options when tapping the avatar placeholder',
     (tester) async {

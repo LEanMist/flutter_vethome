@@ -56,17 +56,31 @@ void main() {
           return http.Response('', 201, request: request);
         }
         if (request.url.path.endsWith('/mensagens')) {
+          final linhas = [
+            {
+              'id': 42,
+              'usuario_id': 'u1',
+              'autor_id': 'u1',
+              'texto': 'd',
+              'criada_em': '2026-01-01T00:00:00Z',
+              'lida_em': null,
+            },
+            {
+              'id': 43,
+              'usuario_id': 'u1',
+              'autor_id': 'u1',
+              'texto': 'a',
+              'criada_em': '2026-01-01T00:00:01Z',
+              'lida_em': null,
+            },
+          ];
+          final ordem = request.url.queryParameters['order'];
           return http.Response(
-            jsonEncode([
-              {
-                'id': 42,
-                'usuario_id': 'u1',
-                'autor_id': 'u1',
-                'texto': 'Olá',
-                'criada_em': '2026-01-01T00:00:00Z',
-                'lida_em': null,
-              },
-            ]),
+            jsonEncode(
+              ordem != null && ordem.startsWith('id.asc')
+                  ? linhas
+                  : linhas.reversed.toList(),
+            ),
             200,
             headers: {'content-type': 'application/json'},
             request: request,
@@ -116,8 +130,13 @@ void main() {
       'texto': 'Resposta',
     });
     final mensagens = await repository.mensagens('u1');
-    expect(mensagens.single.texto, 'Olá');
-    expect(mensagens.single.autorId, 'u1');
+    final consulta = requests.singleWhere(
+      (request) =>
+          request.method == 'GET' && request.url.path.endsWith('/mensagens'),
+    );
+    expect(consulta.url.queryParameters['order'], startsWith('id.asc'));
+    expect(mensagens.map((mensagem) => mensagem.texto), ['d', 'a']);
+    expect(mensagens.first.autorId, 'u1');
     final conversas = await repository.conversasVeterinaria();
     expect(conversas.single.nome, 'Ana');
     expect(conversas.single.naoLidas, 1);

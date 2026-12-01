@@ -27,8 +27,10 @@ Email Templates > Confirm signup**, configure o conteúdo para exibir o token
 <p><strong>{{ .Token }}</strong></p>
 ```
 
-Salve o template. O usuário informa e-mail e senha, digita o código recebido
-no aplicativo e segue diretamente para completar seu perfil.
+Salve o template. O aplicativo espera um código de 8 dígitos; mantenha o
+tamanho do código de e-mail configurado no Supabase compatível. O usuário
+informa e-mail e senha, digita o código recebido no aplicativo e segue
+diretamente para completar seu perfil.
 
 Para autorizar uma veterinária, crie uma conta separada no Supabase Auth,
 confirme seu e-mail e adicione manualmente uma linha em `public.veterinarias`

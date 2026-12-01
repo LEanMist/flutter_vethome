@@ -494,6 +494,8 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
                 fonteLabel: fonteLabel,
                 controller: controller,
                 errorText: _errors[errorKey],
+                erroAbaixo: true,
+                linhaUnica: true,
                 keyboardType: keyboardType,
                 inputFormatters: inputFormatters,
                 textCapitalization: textCapitalization,
@@ -713,6 +715,7 @@ class _InformacoesCadastroPageState extends State<InformacoesCadastroPage> {
                           ),
                         ),
                       BotaoCadastro(
+                        texto: 'Cadastrar',
                         largura: larguraBotao,
                         altura: alturaBotao,
                         fonte: fonteBotao,

@@ -11,6 +11,42 @@ import 'package:flutter_vethome/widgets/editar_pet.dart';
 import 'package:flutter_vethome/widgets/peso_pet.dart';
 
 void main() {
+  testWidgets('campos da edição do pet usam uma linha com rolagem', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final pet = Pet(
+      id: 'pet-1',
+      usuarioId: 'usuario-1',
+      tipo: PetType.gato,
+      nome: 'Mimi',
+      genero: PetGenero.femea,
+      peso: 4,
+      dataNascimento: DateTime(2020),
+      raca: 'Siamês',
+    );
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: EditarPet(pet: pet))));
+    for (final campo in tester.widgetList<TextField>(find.byType(TextField))) {
+      expect(campo.maxLines, 1);
+      expect(campo.expands, isFalse);
+    }
+    final nome = find.byType(TextField).first;
+    const valor = 'Um nome muito comprido para o animal de estimação';
+    await tester.enterText(nome, valor);
+    await tester.pumpAndSettle();
+    final scroll = tester.state<ScrollableState>(
+      find.descendant(of: nome, matching: find.byType(Scrollable)),
+    );
+    expect(tester.widget<TextField>(nome).controller!.text, valor);
+    expect(scroll.position.axis, Axis.horizontal);
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    await tester.drag(nome, const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(scroll.position.pixels, lessThan(scroll.position.maxScrollExtent));
+    expect(tester.takeException(), isNull);
+  });
+
   test('peso aceita até três inteiros e uma casa decimal', () {
     TextEditingValue alterar(String anterior, String novo) =>
         formatadorPesoPet.formatEditUpdate(

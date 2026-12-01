@@ -19,6 +19,34 @@ import 'package:flutter_vethome/widgets/endereco.dart';
 import 'package:flutter_vethome/widgets/seletor_horario.dart';
 
 void main() {
+  testWidgets('campos do endereço usam uma linha com rolagem', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: NovoEndereco())));
+    for (final campo in tester.widgetList<TextField>(find.byType(TextField))) {
+      expect(campo.maxLines, 1);
+      expect(campo.expands, isFalse);
+    }
+    final logradouro = find.descendant(
+      of: find.byKey(const ValueKey('novo-endereco-logradouro')),
+      matching: find.byType(TextField),
+    );
+    await tester.ensureVisible(logradouro);
+    const valor = 'Uma rua com um nome bastante comprido para o cadastro';
+    await tester.enterText(logradouro, valor);
+    await tester.pumpAndSettle();
+    final scroll = tester.state<ScrollableState>(
+      find.descendant(of: logradouro, matching: find.byType(Scrollable)),
+    );
+    expect(tester.widget<TextField>(logradouro).controller!.text, valor);
+    expect(scroll.position.axis, Axis.horizontal);
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    await tester.drag(logradouro, const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(scroll.position.pixels, lessThan(scroll.position.maxScrollExtent));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final tipo in [PetType.cachorro, PetType.gato]) {
     testWidgets('resumo mostra nome e ícone de $tipo sem foto', (tester) async {
       await _abrirFinalizacao(tester, petTipo: tipo);
