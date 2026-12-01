@@ -344,7 +344,6 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
                               ChatBubble(
                                 text: message.text,
                                 outgoing: !received,
-                                lightIncoming: true,
                               ),
                               const SizedBox(height: 2),
                               const Icon(

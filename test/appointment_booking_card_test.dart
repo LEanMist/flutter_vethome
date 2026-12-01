@@ -77,6 +77,24 @@ void main() {
     final visibleDate = tester.widget<Text>(
       find.descendant(of: dateButton, matching: find.byType(Text)),
     );
+    expect(visibleDate.style?.color, Colors.white);
+    for (final (id, color) in const [
+      ('start-time', Colors.white),
+      ('end-time', VetColors.calendarTextOnRose),
+      ('address', Colors.white),
+      ('plan', VetColors.calendarTextOnRose),
+    ]) {
+      final value = find.descendant(
+        of: find.byKey(ValueKey('appointment-booking-$id')),
+        matching: find.byType(Text),
+      );
+      expect(tester.widget<Text>(value).style?.color, color);
+    }
+    final description = tester.widget<TextField>(
+      find.byKey(const ValueKey('appointment-booking-description')),
+    );
+    expect(description.style?.color, Colors.white);
+    expect(description.decoration?.hintStyle?.color, Colors.white);
     expect(visibleDate.data, contains(', '));
     expect(visibleDate.data, contains(' de '));
     expect(

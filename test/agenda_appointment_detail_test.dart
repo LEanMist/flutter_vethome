@@ -80,6 +80,12 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Hemograma + 2'), findsOneWidget);
+        final title = tester.widget<Text>(find.text('Hemograma + 2'));
+        expect(title.style?.color, Colors.white);
+        expect(
+          tester.widget<Text>(find.text('10:00').last).style?.color,
+          Colors.black,
+        );
         expect(
           find.bySemanticsLabel(
             RegExp('Hemograma \\+ Ureia \\+ V8.*${pet.name}'),

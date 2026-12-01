@@ -175,17 +175,21 @@ class _PetsPageState extends State<PetsPage> {
                 child: SizedBox(
                   width: 107,
                   height: 47,
-                  child: OverflowBox(
-                    // A exportação mede 111 × 51 px com a sombra do botão.
-                    alignment: Alignment.topLeft,
-                    minWidth: 111,
-                    maxWidth: 111,
-                    minHeight: 51,
-                    maxHeight: 51,
-                    child: Ink.image(
-                      image: const AssetImage(
-                        'assets/imagens/figma/pets-add-button.png',
-                      ),
+                  child: Ink(
+                    key: const ValueKey('pets-add-visual'),
+                    decoration: const ShapeDecoration(
+                      color: VetColors.brown,
+                      shape: StadiumBorder(),
+                      shadows: [
+                        BoxShadow(
+                          color: VetColors.shadowDark,
+                          offset: Offset(2, 2),
+                          blurRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: const Center(
+                      child: Icon(Icons.add, color: Colors.white, size: 34),
                     ),
                   ),
                 ),

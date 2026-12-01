@@ -209,76 +209,84 @@ void main() {
     },
   );
 
-  testWidgets('campos da consulta mantêm contraste AA sobre o rosa', (
-    tester,
-  ) async {
-    for (final width in [390.0, 1280.0]) {
-      await pumpAt(tester, width);
-
-      if (width < VH.desktopBreakpoint) {
-        final dateLabel = tester.widget<Text>(
-          find.byWidgetPredicate(
-            (widget) => widget is Text && widget.data?.contains(' de ') == true,
-          ),
-        );
-        expect(dateLabel.style!.color, VetColors.calendarTextOnRose);
+  testWidgets(
+    'campos da consulta mantêm texto claro com contraste no rosa escuro',
+    (tester) async {
+      void expectContrastOnDarkRose(TextStyle style) {
+        expect(style.color, Colors.white);
+        expect(style.shadows, VetColors.lightTextOnRoseShadows);
+        final outline = style.shadows!.first.color;
         expect(
-          _contrastRatio(dateLabel.style!.color!, VetColors.rose),
+          _contrastRatio(style.color!, outline),
           greaterThanOrEqualTo(4.5),
         );
-        for (final timeLabel in ['12:00', '13:00']) {
-          final timeText = tester.widget<Text>(find.text(timeLabel));
-          expect(timeText.style!.color, VetColors.calendarTextOnRose);
+        expect(
+          style.shadows!.map((shadow) => shadow.offset),
+          containsAll(const [
+            Offset(-1, 0),
+            Offset(1, 0),
+            Offset(0, -1),
+            Offset(0, 1),
+          ]),
+        );
+      }
+
+      for (final width in [390.0, 1280.0]) {
+        await pumpAt(tester, width);
+
+        if (width < VH.desktopBreakpoint) {
+          final dateLabel = tester.widget<Text>(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is Text && widget.data?.contains(' de ') == true,
+            ),
+          );
+          expectContrastOnDarkRose(dateLabel.style!);
+          final start = tester.widget<Text>(find.text('12:00'));
+          expectContrastOnDarkRose(start.style!);
+          final end = tester.widget<Text>(find.text('13:00'));
+          expect(end.style!.color, VetColors.calendarTextOnRose);
           expect(
-            _contrastRatio(timeText.style!.color!, VetColors.rose),
+            _contrastRatio(
+              end.style!.color!,
+              Color.alphaBlend(VetColors.roseOverlay50, VetColors.pink),
+            ),
             greaterThanOrEqualTo(4.5),
           );
-        }
-      } else {
-        final tileThemes = tester
-            .widgetList<ListTileTheme>(find.byType(ListTileTheme))
-            .toList();
-        expect(tileThemes, isNotEmpty);
-        for (final tileTheme in tileThemes) {
-          final data = tileTheme.data;
-          for (final color in [
-            data.textColor!,
-            data.titleTextStyle!.color!,
-            data.subtitleTextStyle!.color!,
-          ]) {
-            expect(color, VetColors.calendarTextOnRose);
-            expect(
-              _contrastRatio(color, VetColors.rose),
-              greaterThanOrEqualTo(4.5),
-            );
+        } else {
+          final tileThemes = tester
+              .widgetList<ListTileTheme>(find.byType(ListTileTheme))
+              .toList();
+          expect(tileThemes, isNotEmpty);
+          for (final tileTheme in tileThemes) {
+            final data = tileTheme.data;
+            expect(data.textColor, Colors.white);
+            expectContrastOnDarkRose(data.titleTextStyle!);
+            expectContrastOnDarkRose(data.subtitleTextStyle!);
           }
         }
-      }
 
-      final descriptionFinder = width < VH.desktopBreakpoint
-          ? find.byKey(const ValueKey('appointment-booking-description'))
-          : find.byType(TextField);
-      final description = tester.widget<TextField>(descriptionFinder);
-      final descriptionColor = description.style!.color!;
-      final hintColor = description.decoration!.hintStyle!.color!;
-      if (width < VH.desktopBreakpoint) {
-        expect(description.decoration!.filled, isFalse);
-        final descriptionSurface = tester.widget<Container>(
-          find.byKey(const ValueKey('appointment-booking-description-surface')),
-        );
-        expect(
-          (descriptionSurface.decoration! as inset_shadow.BoxDecoration).color,
-          VetColors.rose,
-        );
+        final descriptionFinder = width < VH.desktopBreakpoint
+            ? find.byKey(const ValueKey('appointment-booking-description'))
+            : find.byType(TextField);
+        final description = tester.widget<TextField>(descriptionFinder);
+        if (width < VH.desktopBreakpoint) {
+          expect(description.decoration!.filled, isFalse);
+          final descriptionSurface = tester.widget<Container>(
+            find.byKey(
+              const ValueKey('appointment-booking-description-surface'),
+            ),
+          );
+          expect(
+            (descriptionSurface.decoration! as inset_shadow.BoxDecoration)
+                .color,
+            VetColors.rose,
+          );
+        }
+        expectContrastOnDarkRose(description.style!);
+        expectContrastOnDarkRose(description.decoration!.hintStyle!);
+        expect(tester.takeException(), isNull);
       }
-      for (final color in [descriptionColor, hintColor]) {
-        expect(color, VetColors.calendarTextOnRose);
-        expect(
-          _contrastRatio(color, VetColors.rose),
-          greaterThanOrEqualTo(4.5),
-        );
-      }
-      expect(tester.takeException(), isNull);
-    }
-  });
+    },
+  );
 }

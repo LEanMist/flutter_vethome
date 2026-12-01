@@ -299,57 +299,60 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
-  testWidgets(
-    'foto aparece nas superfícies e telas críticas não têm overflow em 320',
-    (tester) async {
-      viewport(tester, const Size(320, 640));
-      final pet = VetRepository.pets.first;
-      await tester.runAsync(() => VetRepository.updatePetPhoto(pet.id, photo));
-      VetRepository.selectedPetId = pet.id;
-      for (final screen in [
-        DetalhesPetPage(pet: pet),
-        VacinacaoPage(pet: pet),
-        const ServicosScreen(),
-        const ConvenioScreen(),
-        NovaConsultaPage(pet: pet, service: 'V10', plan: 'Particular'),
-      ]) {
-        await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: screen));
-        await tester.pumpAndSettle();
-        if (screen is NovaConsultaPage) {
-          expect(
-            find.byKey(const ValueKey('appointment-booking-card')),
-            findsOneWidget,
-          );
-          expect(find.byType(PetAvatar), findsNothing);
-        } else if (screen is VacinacaoPage) {
-          expect(find.byType(PetAvatar), findsNothing);
-          expect(find.text('Vacinação'), findsOneWidget);
-        } else {
-          expect(
-            tester.widget<PetAvatar>(find.byType(PetAvatar).first).photoBase64,
-            photo,
-          );
-        }
-        if (screen is ServicosScreen ||
-            screen is ConvenioScreen ||
-            screen is DetalhesPetPage ||
-            screen is VacinacaoPage) {
-          // SERVICES_PAGE e CONVENIO_PAGE usam a aba compacta do pet.
-          expect(find.byType(PetSummary), findsNothing);
-        } else if (screen is NovaConsultaPage) {
-          expect(find.byType(PetSummary), findsNothing);
-          expect(find.byType(PetAvatar), findsNothing);
-        } else {
-          expect(find.byType(PetSummary), findsOneWidget);
-        }
+  testWidgets('foto fica no pet, silhuetas nas escolhas e telas cabem em 320', (
+    tester,
+  ) async {
+    viewport(tester, const Size(320, 640));
+    final pet = VetRepository.pets.first;
+    await tester.runAsync(() => VetRepository.updatePetPhoto(pet.id, photo));
+    VetRepository.selectedPetId = pet.id;
+    for (final screen in [
+      DetalhesPetPage(pet: pet),
+      VacinacaoPage(pet: pet),
+      const ServicosScreen(),
+      const ConvenioScreen(),
+      NovaConsultaPage(pet: pet, service: 'V10', plan: 'Particular'),
+    ]) {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: screen));
+      await tester.pumpAndSettle();
+      if (screen is NovaConsultaPage) {
         expect(
-          tester.takeException(),
-          isNull,
-          reason: screen.runtimeType.toString(),
+          find.byKey(const ValueKey('appointment-booking-card')),
+          findsOneWidget,
         );
+        expect(find.byType(PetAvatar), findsNothing);
+      } else if (screen is VacinacaoPage) {
+        expect(find.byType(PetAvatar), findsNothing);
+        expect(find.text('Vacinação'), findsOneWidget);
+      } else {
+        final avatar = tester.widget<PetAvatar>(find.byType(PetAvatar).first);
+        if (screen is ServicosScreen || screen is ConvenioScreen) {
+          expect(avatar.photoBase64, isNull);
+          expect(avatar.image, isEmpty);
+          expect(avatar.silhouetteColor, Colors.white);
+        } else {
+          expect(avatar.photoBase64, photo);
+        }
       }
-    },
-  );
+      if (screen is ServicosScreen ||
+          screen is ConvenioScreen ||
+          screen is DetalhesPetPage ||
+          screen is VacinacaoPage) {
+        // SERVICES_PAGE e CONVENIO_PAGE usam a aba compacta do pet.
+        expect(find.byType(PetSummary), findsNothing);
+      } else if (screen is NovaConsultaPage) {
+        expect(find.byType(PetSummary), findsNothing);
+        expect(find.byType(PetAvatar), findsNothing);
+      } else {
+        expect(find.byType(PetSummary), findsOneWidget);
+      }
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: screen.runtimeType.toString(),
+      );
+    }
+  });
   testWidgets('Perfil informa quando a foto só fica na sessão', (tester) async {
     final storage = _FailingStorage();
     await tester.runAsync(() => VetRepository.initialize(storage: storage));

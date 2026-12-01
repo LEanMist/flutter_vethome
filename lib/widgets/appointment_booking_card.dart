@@ -61,6 +61,17 @@ class AppointmentBookingCard extends StatelessWidget {
 
   static const _chipColor = VetColors.roseOverlay50;
 
+  static TextStyle _labelStyle(Color surface, double textScale) {
+    final darkSurface = surface == VetColors.rose;
+    return TextStyle(
+      color: darkSurface ? Colors.white : VetColors.calendarTextOnRose,
+      shadows: darkSurface ? VetColors.lightTextOnRoseShadows : null,
+      fontFamily: 'MontserratAlternates',
+      fontSize: 12 * textScale,
+      fontWeight: FontWeight.w500,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -249,21 +260,11 @@ class AppointmentBookingCard extends StatelessWidget {
                   minLines: 3,
                   maxLines: 4,
                   maxLength: 500,
-                  style: TextStyle(
-                    color: VetColors.calendarTextOnRose,
-                    fontFamily: 'MontserratAlternates',
-                    fontSize: 12 * textScale,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: _labelStyle(VetColors.rose, textScale),
                   decoration: InputDecoration(
                     filled: false,
                     hintText: '. . .',
-                    hintStyle: TextStyle(
-                      color: VetColors.calendarTextOnRose,
-                      fontFamily: 'MontserratAlternates',
-                      fontSize: 12 * textScale,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    hintStyle: _labelStyle(VetColors.rose, textScale),
                     counterText: '',
                     contentPadding: const EdgeInsets.fromLTRB(12, 7, 12, 6),
                     border: OutlineInputBorder(
@@ -374,12 +375,7 @@ class AppointmentBookingCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: VetColors.calendarTextOnRose,
-              fontFamily: 'MontserratAlternates',
-              fontSize: 12 * textScale,
-              fontWeight: FontWeight.w500,
-            ),
+            style: _labelStyle(color, textScale),
           ),
         ),
       ),
@@ -448,12 +444,7 @@ class AppointmentBookingCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: VetColors.calendarTextOnRose,
-                                  fontFamily: 'MontserratAlternates',
-                                  fontSize: 12 * textScale,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                                style: _labelStyle(_chipColor, textScale),
                               ),
                             ),
                             Icon(
@@ -588,12 +579,7 @@ class AppointmentBookingCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: VetColors.calendarTextOnRose,
-                              fontFamily: 'MontserratAlternates',
-                              fontSize: 12 * textScale,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: _labelStyle(color, textScale),
                           ),
                         ),
                       ),
@@ -647,15 +633,7 @@ class AppointmentBookingCard extends StatelessWidget {
                       : null,
                 ),
                 child: ExcludeSemantics(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      color: VetColors.calendarTextOnRose,
-                      fontFamily: 'MontserratAlternates',
-                      fontSize: 12 * textScale,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                  child: Text(label, style: _labelStyle(color, textScale)),
                 ),
               ),
             ),

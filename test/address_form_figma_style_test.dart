@@ -338,6 +338,18 @@ void main() {
     expect(saveButton, findsOneWidget);
     expect(tester.getRect(footer).bottom, lessThanOrEqualTo(616));
     expect(tester.getRect(saveButton).bottom, lessThanOrEqualTo(616));
+    expect(
+      tester.getRect(footer).bottom - tester.getRect(saveButton).bottom,
+      20,
+    );
+    final nickname = find.text('Nome do endereço');
+    await tester.ensureVisible(nickname);
+    await tester.pumpAndSettle();
+    expect(nickname.hitTestable(), findsOneWidget);
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBar.backgroundColor, VetColors.pink);
+    expect(appBar.surfaceTintColor, Colors.transparent);
+    expect(appBar.scrolledUnderElevation, 0);
     expect(tester.takeException(), isNull);
   });
 

@@ -22,7 +22,17 @@ class VetColors {
   static final Color calendarAdjacentDayText = _calendarAdjacentDayText();
   // Tinta escura usada para manter contraste em temas claros.
   static const Color contrastInk = Color(0xFF1A1210);
-  static const Color chatMessageText = brownOnRose;
+  // Contorno fino para preservar as superfícies rosa com texto branco.
+  static const lightTextOnRoseShadows = [
+    Shadow(color: brown, offset: Offset(-1, 0)),
+    Shadow(color: brown, offset: Offset(1, 0)),
+    Shadow(color: brown, offset: Offset(0, -1)),
+    Shadow(color: brown, offset: Offset(0, 1)),
+    Shadow(color: brown, offset: Offset(-.7, -.7)),
+    Shadow(color: brown, offset: Offset(-.7, .7)),
+    Shadow(color: brown, offset: Offset(.7, -.7)),
+    Shadow(color: brown, offset: Offset(.7, .7)),
+  ];
 
   /// Ajusta uma cor de texto até atingir o contraste pedido sobre a superfície.
   /// A cor se move em direção ao preto ou branco que oferece maior contraste,
@@ -88,6 +98,9 @@ class VetColors {
   static const Color roseOverlay50 = Color.fromRGBO(192, 128, 129, .5);
   // O Figma usa 50%; .68 mantém o marrom e dá contraste 4.68:1 com texto branco.
   static const Color chatSentBubble = Color.fromRGBO(104, 68, 46, .68);
+  // O rosa a 50% do Figma tem contraste baixo com branco. Este rosa mantém
+  // os balões recebidos mais claros e garante contraste de 4,50:1.
+  static const Color chatReceivedBubble = Color(0xFFA66375);
   static const Color pinkOverlay50 = Color.fromRGBO(250, 211, 213, .5);
   static const Color brownSecondary = Color.fromRGBO(104, 68, 46, .75);
   static const Color profileOutline = Color(0xFFB18B81);

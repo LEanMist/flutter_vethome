@@ -1,5 +1,51 @@
 # VetHome — contexto para continuar o projeto
 
+## Revisão 4.0 da interface (01/12/2026)
+
+- Base: `2bfb8a4224f76101dab28a7c590e9b6e89ad783e` na `liminha`.
+  As nove páginas de `GPT_OBSERVE_ISSO_4.0.pdf` e os frames de
+  **Telas para IA** orientam esta revisão. Os builds Web, Android e
+  Windows da Revisão 3.0 passaram no
+  [GitHub Actions](https://github.com/LEanMist/flutter_vethome/actions/runs/46577860567).
+- Serviços e Convênio já usavam faixas Flutter. A centralização em
+  larguras móveis intermediárias e o recuo horizontal herdado da área
+  segura afastavam as faixas da lateral. O contorno pintado à parte
+  quebrava a continuidade do gradiente na curva. A área de conteúdo
+  móvel começa na borda esquerda, com extremidade direita arredondada.
+  Cada faixa aplica gradiente, sombra e interação na mesma geometria.
+  As caixas de seleção são Flutter e o cabeçalho mostra a silhueta
+  clara de cão ou gato. A fotografia continua na ficha do pet.
+  Serviços usa um rodapé seguro para Continuar e mantém as categorias
+  roláveis e a seleção múltipla.
+- O cadastro de endereço desativa a elevação e a tonalidade que o
+  AppBar aplicava durante a rolagem. O rodapé dá espaço a Salvar
+  endereço e o formulário permite alcançar o apelido com o teclado
+  aberto. A edição mantém seu fluxo e o botão Cancelar.
+- O botão de adicionar Pet usa um widget com forma de cápsula, ícone
+  e interação Flutter no lugar do PNG de botão completo.
+- Os chats compartilham o rosa `#A66375` nas mensagens recebidas,
+  com texto branco. O Chat do Cliente perde a seta do cabeçalho e a
+  conversa individual da Gabriela mantém seu retorno à lista.
+- Os textos dos cards rosa-escuros da Agenda e dos campos equivalentes
+  de Novo agendamento ficam claros com um filete de contraste. Os
+  horários externos da Agenda e os campos rosa-claros preservam as cores.
+
+### Validação da revisão 4.0
+
+- Formatação e `git diff --check` passaram. O lockfile permaneceu
+  idêntico à base com a resolução obrigatória via cache local. A análise
+  estática registrou zero erros, zero avisos e 215 diagnósticos
+  informativos. A suíte aprovou 767 testes e ignorou cinco.
+- Os builds Web normal e demonstrativo passaram com recursos locais.
+  As oito telas foram capturadas em 390 × 844 no renderizador Flutter
+  e comparadas com o PDF e o Figma. A conferência complementar inclui
+  Serviços em 320 × 640, Convênio em 1280 × 800 e a digitação do apelido
+  de endereço com espaço de teclado simulado.
+- O build Android foi bloqueado pela resolução de
+  `services.gradle.org` e o ADB não iniciou. A conferência no
+  SM M356B segue pendente. O build Windows foi bloqueado pela ausência
+  da cadeia de C++ do Visual Studio.
+
 ## Revisão 3.0 da interface (01/12/2026)
 
 - A revisão parte de `134784053303404456ce7668b77cd643c41e907d` na pasta

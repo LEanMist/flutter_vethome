@@ -493,7 +493,11 @@ class AddressEditorPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: VetColors.pink,
-      appBar: AppBar(backgroundColor: VetColors.pink),
+      appBar: AppBar(
+        backgroundColor: VetColors.pink,
+        surfaceTintColor: address == null ? Colors.transparent : null,
+        scrolledUnderElevation: address == null ? 0 : null,
+      ),
       body: SafeArea(
         child: compactEditor
             ? LayoutBuilder(

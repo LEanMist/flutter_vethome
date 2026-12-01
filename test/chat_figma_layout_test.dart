@@ -33,6 +33,32 @@ double _relativeLuminance(Color color) {
 }
 
 void main() {
+  testWidgets(
+    'Chat do Cliente mantém retorno do sistema sem seta no cabeçalho',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.pushNamed(context, '/chat'),
+                child: const Text('Abrir conversa'),
+              ),
+            ),
+          ),
+          routes: {'/chat': (_) => const ChatScreen()},
+        ),
+      );
+      await tester.tap(find.text('Abrir conversa'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Voltar'), findsNothing);
+      expect(find.byType(VetBottomNav), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Abrir conversa'), findsOneWidget);
+    },
+  );
+
   testWidgets('a rota /chat abre a conversa do fluxo cliente', (tester) async {
     final chatRoute = AppRoutes.routes['/chat']!;
     await tester.pumpWidget(MaterialApp(home: Builder(builder: chatRoute)));
@@ -228,26 +254,23 @@ void main() {
         tester.widget<Container>(receivedBubble).decoration! as BoxDecoration;
     final sentDecoration =
         tester.widget<Container>(sentBubble).decoration! as BoxDecoration;
-    expect(receivedDecoration.color, VetColors.roseOverlay50);
+    expect(receivedDecoration.color, VetColors.chatReceivedBubble);
     expect(sentDecoration.color, VetColors.chatSentBubble);
     expect(tester.getSize(receivedBubble).width, lessThanOrEqualTo(273));
     expect(tester.getSize(sentBubble).width, lessThanOrEqualTo(273));
 
     final receivedText = tester.widget<Text>(find.text(incoming.text));
     final sentText = tester.widget<Text>(find.text(outgoing.text));
-    expect(receivedText.style?.color, VetColors.chatMessageText);
+    expect(receivedText.style?.color, Colors.white);
     expect(sentText.style?.color, Colors.white);
     final cardBackground = Color.alphaBlend(VH.muted, VH.background);
-    final receivedBackground = Color.alphaBlend(
-      VetColors.roseOverlay50,
-      cardBackground,
-    );
+    final receivedBackground = VetColors.chatReceivedBubble;
     final sentBackground = Color.alphaBlend(
       VetColors.chatSentBubble,
       cardBackground,
     );
     expect(
-      _contrastRatio(VetColors.chatMessageText, receivedBackground),
+      _contrastRatio(Colors.white, receivedBackground),
       greaterThanOrEqualTo(4.5),
     );
     expect(

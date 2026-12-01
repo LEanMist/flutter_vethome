@@ -731,17 +731,25 @@ class _AddressFormState extends State<AddressForm> {
               );
             }
             if (pinPrimaryAction) {
+              final roomyFooter = constraints.maxHeight >= 480;
               return Column(
                 children: [
-                  Expanded(child: SingleChildScrollView(child: content)),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.only(bottom: roomyFooter ? 20 : 8),
+                      child: content,
+                    ),
+                  ),
                   Padding(
                     key: const ValueKey('address-form-pinned-save-footer'),
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    padding: roomyFooter
+                        ? const EdgeInsets.fromLTRB(16, 16, 16, 20)
+                        : const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     child: Center(
                       child: SizedBox(
                         width:
                             181 + (textScale - 1).clamp(0, 3).toDouble() * 80,
-                        height: 48,
+                        height: roomyFooter ? 56 : 48,
                         child: saveButton,
                       ),
                     ),

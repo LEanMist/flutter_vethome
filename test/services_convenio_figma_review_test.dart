@@ -23,6 +23,47 @@ double _contrastRatio(Color first, Color second) {
 }
 
 void main() {
+  testWidgets('faixas começam na borda em mobile largo com inset lateral', (
+    tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(412, 915)
+      ..padding = const FakeViewPadding(left: 12, right: 6, bottom: 24);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const MaterialApp(home: ServicosScreen()));
+    await tester.pumpAndSettle();
+    final exams = find.byKey(const ValueKey('services-pill-Exames'));
+    final action = find.byKey(const ValueKey('services-continue'));
+    expect(tester.getRect(exams).left, 0);
+    final actionRect = tester.getRect(action);
+    expect(actionRect.bottom, lessThan(891));
+    final certificates = find.byKey(const ValueKey('services-pill-Atestados'));
+    expect(
+      actionRect.top - tester.getRect(certificates).bottom,
+      greaterThan(48),
+    );
+    await tester.tap(exams);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(action), actionRect);
+
+    await tester.pumpWidget(const MaterialApp(home: ConvenioScreen()));
+    await tester.pumpAndSettle();
+    for (final name in ['PetLove', 'DogLife', 'WeVets', 'Particular']) {
+      final plan = find.byKey(ValueKey('convenio-plan-pill-$name'));
+      expect(tester.getRect(plan).left, 0);
+      final surface = tester.widget<Ink>(plan).decoration! as BoxDecoration;
+      final corners = surface.borderRadius! as BorderRadius;
+      expect(corners.topLeft, Radius.zero);
+      expect(corners.bottomLeft, Radius.zero);
+      expect(corners.topRight, isNot(Radius.zero));
+      expect(corners.bottomRight, isNot(Radius.zero));
+    }
+    expect(find.byType(VetBottomNav), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Serviços e Convênio: posições e textos no mobile Figma', (
     tester,
   ) async {

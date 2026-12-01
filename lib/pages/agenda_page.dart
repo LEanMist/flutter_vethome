@@ -531,7 +531,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
                                 title,
                                 maxLines: 1,
                                 style: TextStyle(
-                                  color: VetColors.calendarTextOnRose,
+                                  color: Colors.white,
+                                  shadows: VetColors.lightTextOnRoseShadows,
                                   fontSize: 15 * scale,
                                   fontWeight: FontWeight.w600,
                                   fontFamily: VH.bodyFontFamily,
@@ -545,7 +546,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
                           textAlign: TextAlign.center,
                           softWrap: true,
                           style: TextStyle(
-                            color: VetColors.calendarTextOnRose,
+                            color: Colors.white,
+                            shadows: VetColors.lightTextOnRoseShadows,
                             fontSize: 15 * scale,
                             fontWeight: FontWeight.w600,
                             fontFamily: VH.bodyFontFamily,
@@ -683,7 +685,8 @@ class _AgendaScreenState extends State<AgendaScreen> {
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
-                                    color: VetColors.calendarTextOnRose,
+                                    color: Colors.white,
+                                    shadows: VetColors.lightTextOnRoseShadows,
                                   ),
                                 ),
                                 Text(
@@ -693,14 +696,16 @@ class _AgendaScreenState extends State<AgendaScreen> {
                                   ),
                                   style: const TextStyle(
                                     fontSize: 12,
-                                    color: VetColors.calendarTextOnRose,
+                                    color: Colors.white,
+                                    shadows: VetColors.lightTextOnRoseShadows,
                                   ),
                                 ),
                                 Text(
                                   '${item.demo ? 'Demonstração · ' : ''}${item.name} · ${item.agendamento.locationLabel}',
                                   style: const TextStyle(
                                     fontSize: 11,
-                                    color: VetColors.calendarTextOnRose,
+                                    color: Colors.white,
+                                    shadows: VetColors.lightTextOnRoseShadows,
                                   ),
                                 ),
                               ],

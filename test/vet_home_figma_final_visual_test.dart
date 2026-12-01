@@ -7,6 +7,7 @@ import 'package:flutter_vethome/pages/perfil_page.dart';
 import 'package:flutter_vethome/pages/pets_page.dart';
 import 'package:flutter_vethome/pages/sucessoScreen.dart';
 import 'package:flutter_vethome/screens/pets.dart';
+import 'package:flutter_vethome/theme/vet_colors.dart';
 import 'package:flutter_vethome/widgets/vet_calendar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,6 +44,23 @@ void main() {
           .first,
     );
     expect(firstListImage.color, Colors.white);
+    final addTarget = find.byKey(const ValueKey('pets-add-target'));
+    final addVisual = find.byKey(const ValueKey('pets-add-visual'));
+    expect(tester.getSize(addVisual), const Size(107, 47));
+    expect(tester.getSize(addTarget).height, 48);
+    expect(
+      (tester.widget<Ink>(addVisual).decoration! as ShapeDecoration).color,
+      VetColors.brown,
+    );
+    final plus = find.descendant(
+      of: addTarget,
+      matching: find.byIcon(Icons.add),
+    );
+    expect(tester.widget<Icon>(plus).color, Colors.white);
+    expect(
+      find.descendant(of: addTarget, matching: find.byType(Image)),
+      findsNothing,
+    );
 
     await pumpAt(tester, const EscolhaPetScreen());
     expect(find.byKey(const ValueKey('pets-list-panel')), findsNothing);

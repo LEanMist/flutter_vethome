@@ -60,7 +60,7 @@ class _ChatScreenState extends State<ChatScreen> {
       tab: '/chat',
       showPetsTab: true,
       children: [
-        const VHHeader('Chat'),
+        const VHHeader('Chat', showBack: false),
         Padding(
           padding: MediaQuery.sizeOf(context).width < VH.desktopBreakpoint
               ? const EdgeInsets.fromLTRB(12, 22, 12, 16)

@@ -1223,6 +1223,7 @@ class VHPage extends StatelessWidget {
     this.showPetsTab = true,
     this.showBottomNav = true,
     this.compactBottomNav = false,
+    this.edgeToEdgeOnCompact = false,
     this.onBeforeNavigate,
   });
 
@@ -1232,6 +1233,7 @@ class VHPage extends StatelessWidget {
   final bool showPetsTab;
   final bool showBottomNav;
   final bool compactBottomNav;
+  final bool edgeToEdgeOnCompact;
   final Future<bool> Function(int destinationIndex)? onBeforeNavigate;
 
   static const _tabRoutes = ['/pets', '/perfil', '/chat', '/agenda', '/config'];
@@ -1239,6 +1241,9 @@ class VHPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectedIndex = _tabRoutes.indexOf(tab);
+    final useHorizontalSafeArea =
+        !edgeToEdgeOnCompact ||
+        MediaQuery.sizeOf(context).width >= VH.compactBreakpoint;
     final compactNavigation =
         compactBottomNav &&
         MediaQuery.sizeOf(context).width < VH.desktopBreakpoint;
@@ -1248,6 +1253,8 @@ class VHPage extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: VH.desktopShellMaxWidth),
           child: SafeArea(
+            left: useHorizontalSafeArea,
+            right: useHorizontalSafeArea,
             bottom: false,
             child: Column(
               children: [

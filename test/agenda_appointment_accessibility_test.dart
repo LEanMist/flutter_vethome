@@ -124,9 +124,10 @@ void main() {
       for (final label in labels) {
         final text = tester.widget<Text>(find.text(label));
         final foreground = text.style!.color!;
-        expect(foreground, VetColors.calendarTextOnRose);
+        expect(foreground, Colors.white);
+        expect(text.style!.shadows, VetColors.lightTextOnRoseShadows);
         expect(
-          _contrastRatio(foreground, VetColors.rose),
+          _contrastRatio(foreground, text.style!.shadows!.first.color),
           greaterThanOrEqualTo(4.5),
           reason: '$label em ${size.width} px',
         );

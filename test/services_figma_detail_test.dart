@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_vethome/data/vet_repository.dart';
 import 'package:flutter_vethome/screens/pets.dart' show ServicosScreen;
@@ -36,12 +35,11 @@ void main() {
     final markerFinder = find.byKey(
       const ValueKey('services-checkbox-Hemograma'),
     );
-    final marker = tester.widget<SvgPicture>(markerFinder);
-    // SERVICES_PAGE 2791:3127-3129: SVGs de estado com raio e cor exatos.
-    expect(
-      (marker.bytesLoader as SvgAssetLoader).assetName,
-      'assets/imagens/figma/services-checkbox-unselected.svg',
-    );
+    final marker = tester.widget<DecoratedBox>(markerFinder);
+    final decoration = marker.decoration as BoxDecoration;
+    expect(decoration.color, Colors.transparent);
+    expect(decoration.border?.top.width, 1.5);
+    expect(decoration.borderRadius, BorderRadius.circular(5));
     expect(tester.getSize(markerFinder), const Size(15, 15));
     expect(
       tester.getRect(markerFinder).left,
@@ -136,12 +134,12 @@ void main() {
           find.byKey(ValueKey('services-category-arrow-rotation-$name')),
           findsNothing,
         );
-        final checkbox = tester.widget<SvgPicture>(
+        final checkbox = tester.widget<DecoratedBox>(
           find.byKey(ValueKey('services-category-checkbox-$name')),
         );
         expect(
-          (checkbox.bytesLoader as SvgAssetLoader).assetName,
-          'assets/imagens/figma/services-checkbox-unselected.svg',
+          (checkbox.decoration as BoxDecoration).color,
+          Colors.transparent,
         );
       }
     }

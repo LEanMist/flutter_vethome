@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_inset_shadow/flutter_inset_shadow.dart' as inset_shadow;
 
 import '../data/vet_repository.dart';
@@ -292,11 +291,6 @@ class _ServicosScreenState extends State<ServicosScreen> {
     super.dispose();
   }
 
-  static const _selectedServiceMarker =
-      'assets/imagens/figma/services-checkbox-selected.svg';
-  static const _unselectedServiceMarker =
-      'assets/imagens/figma/services-checkbox-unselected.svg';
-
   bool _isCategoryExpanded(String name) {
     if (MediaQuery.sizeOf(context).width < VH.desktopBreakpoint) {
       return _expanded.contains(name);
@@ -344,9 +338,11 @@ class _ServicosScreenState extends State<ServicosScreen> {
     if (pet == null) return const PetsPage();
     final media = MediaQuery.of(context);
     final desktop = media.size.width >= VH.desktopBreakpoint;
+    final compact = media.size.width < VH.compactBreakpoint;
     final availableHeight =
         media.size.height - media.padding.top - media.viewInsets.bottom;
     final shortViewport = availableHeight < 825 + media.padding.bottom;
+    final fixedAction = compact || shortViewport;
     final petSpecies = PetSpecies.parse(pet.species);
     final categories = ServiceCatalog.categoriesFor(petSpecies);
     final orderedSelection = [
@@ -355,11 +351,19 @@ class _ServicosScreenState extends State<ServicosScreen> {
     return VHPage(
       tab: '/servicos',
       showBottomNav: false,
-      footer: shortViewport
+      edgeToEdgeOnCompact: true,
+      footer: fixedAction
           ? SafeArea(
               top: false,
               bottom: true,
-              child: _continueButton(pet.id, orderedSelection, topPadding: 8),
+              child: _continueButton(
+                pet.id,
+                orderedSelection,
+                topPadding: 8,
+                bottomPadding: compact && !shortViewport
+                    ? math.max(16.0, 69 - media.padding.bottom)
+                    : 16,
+              ),
             )
           : null,
       children: [
@@ -375,29 +379,12 @@ class _ServicosScreenState extends State<ServicosScreen> {
           ),
           child: VetResponsiveLayout(
             breakpoint: VH.compactBreakpoint,
-            mobile: LayoutBuilder(
-              builder: (context, constraints) => Column(
-                children: [
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: constraints.maxWidth > 390
-                        ? Alignment.topCenter
-                        : Alignment.topLeft,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ...categories.entries.map(_category),
-                        if (!shortViewport)
-                          _continueButton(
-                            pet.id,
-                            orderedSelection,
-                            topPadding: 12,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            mobile: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 8),
+                ...categories.entries.map(_category),
+              ],
             ),
             desktop: Row(
               key: const ValueKey('services-desktop-layout'),
@@ -426,8 +413,9 @@ class _ServicosScreenState extends State<ServicosScreen> {
     String petId,
     List<String> selection, {
     double topPadding = 16,
+    double bottomPadding = 16,
   }) => Padding(
-    padding: EdgeInsets.only(top: topPadding, bottom: 16),
+    padding: EdgeInsets.only(top: topPadding, bottom: bottomPadding),
     child: Center(
       child: SizedBox(
         width: 157,
@@ -511,13 +499,10 @@ class _ServicosScreenState extends State<ServicosScreen> {
                 ),
                 const SizedBox(width: 8),
                 if (visual.directChoice)
-                  SvgPicture.asset(
-                    selected
-                        ? _selectedServiceMarker
-                        : _unselectedServiceMarker,
+                  _serviceMarker(
                     key: ValueKey('services-category-checkbox-$name'),
-                    width: 16,
-                    height: 16,
+                    selected: selected,
+                    size: 16,
                   )
                 else
                   Icon(
@@ -620,11 +605,10 @@ class _ServicosScreenState extends State<ServicosScreen> {
                           ),
                           if (selected) ...[
                             const SizedBox(width: 8),
-                            SvgPicture.asset(
-                              _selectedServiceMarker,
+                            _serviceMarker(
                               key: ValueKey('services-category-checkbox-$name'),
-                              width: 16,
-                              height: 16,
+                              selected: true,
+                              size: 16,
                             ),
                           ],
                         ],
@@ -767,11 +751,9 @@ class _ServicosScreenState extends State<ServicosScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        SvgPicture.asset(
-                          _selected.contains(option)
-                              ? _selectedServiceMarker
-                              : _unselectedServiceMarker,
+                        _serviceMarker(
                           key: ValueKey('services-checkbox-$option'),
+                          selected: _selected.contains(option),
                         ),
                       ],
                     ),
@@ -964,8 +946,7 @@ class _BookingChoiceHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: 14),
                     PetAvatar(
-                      image: pet.imagePath,
-                      photoBase64: pet.photoBase64,
+                      image: '',
                       species: pet.species,
                       size: 32,
                       listSilhouette: true,
@@ -981,6 +962,20 @@ class _BookingChoiceHeader extends StatelessWidget {
     );
   }
 }
+
+Widget _serviceMarker({
+  required Key key,
+  required bool selected,
+  double size = 15,
+}) => DecoratedBox(
+  key: key,
+  decoration: BoxDecoration(
+    color: selected ? VetColors.brownSecondary : Colors.transparent,
+    borderRadius: BorderRadius.circular(5),
+    border: Border.all(color: VetColors.brownSecondary, width: 1.5),
+  ),
+  child: SizedBox.square(dimension: size),
+);
 
 class _BookingChoiceSurface extends StatelessWidget {
   const _BookingChoiceSurface({
@@ -998,25 +993,21 @@ class _BookingChoiceSurface extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Material(
-    type: MaterialType.transparency,
-    child: Ink(
-      key: surfaceKey,
-      decoration: BoxDecoration(
-        gradient: gradient,
-        borderRadius: radius,
-        boxShadow: VH.controlShadow,
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        overlayColor: WidgetStateProperty.resolveWith(VH.interactionOverlay),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(color: VetColors.brown.withValues(alpha: .23)),
-          ),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: radius,
+      boxShadow: VH.controlShadow,
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      shape: RoundedRectangleBorder(borderRadius: radius),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        key: surfaceKey,
+        decoration: BoxDecoration(gradient: gradient, borderRadius: radius),
+        child: InkWell(
+          onTap: onTap,
+          overlayColor: WidgetStateProperty.resolveWith(VH.interactionOverlay),
           child: child,
         ),
       ),
@@ -1113,6 +1104,7 @@ class ConvenioScreen extends StatelessWidget {
     return VHPage(
       tab: '/convenio',
       showBottomNav: false,
+      edgeToEdgeOnCompact: true,
       children: [
         VetResponsiveLayout(
           breakpoint: VH.compactBreakpoint,
@@ -1121,26 +1113,20 @@ class ConvenioScreen extends StatelessWidget {
         ),
         VetResponsiveLayout(
           breakpoint: VH.compactBreakpoint,
-          mobile: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 390),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final plan in _options) ...[
-                    SizedBox(height: plan.gap * mobileSpacingScale),
-                    _figmaPlan(
-                      context,
-                      pet.id,
-                      selectedService,
-                      plan,
-                      verticalPadding: planVerticalPadding,
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          mobile: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final plan in _options) ...[
+                SizedBox(height: plan.gap * mobileSpacingScale),
+                _figmaPlan(
+                  context,
+                  pet.id,
+                  selectedService,
+                  plan,
+                  verticalPadding: planVerticalPadding,
+                ),
+              ],
+            ],
           ),
           desktop: Padding(
             padding: const EdgeInsets.all(20),

@@ -2,14 +2,13 @@ import 'dart:ui' show CheckedState;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_vethome/data/local_storage.dart';
 import 'package:flutter_vethome/data/vet_repository.dart';
 import 'package:flutter_vethome/pages/nova_consulta_page.dart';
 import 'package:flutter_vethome/screens/pets.dart'
     show ConvenioScreen, ServicosScreen;
+import 'package:flutter_vethome/theme/vet_colors.dart';
 import 'package:flutter_vethome/widgets/vet/vet_bottom_nav.dart';
 
 double _contrastRatio(Color first, Color second) {
@@ -42,32 +41,6 @@ void main() {
     storage = _MemoryStorage();
     await VetRepository.initialize(storage: storage);
   });
-
-  test(
-    'marcador selecionado mantém contraste gráfico de pelo menos 3:1',
-    () async {
-      const selectedAsset =
-          'assets/imagens/figma/services-checkbox-selected.svg';
-      final svg = await rootBundle.loadString(selectedAsset);
-      final fill = RegExp(
-        r'<path[^>]*fill="#68442E"[^>]*fill-opacity="([0-9.]+)"',
-      ).firstMatch(svg);
-
-      expect(fill, isNotNull, reason: 'O marcador deve manter a cor definida.');
-      final opacity = double.parse(fill!.group(1)!);
-      const surface = Color(0xFFECBEC0);
-      final visibleFill = Color.alphaBlend(
-        const Color(0xFF68442E).withValues(alpha: opacity),
-        surface,
-      );
-
-      expect(
-        _contrastRatio(visibleFill, surface),
-        greaterThanOrEqualTo(3),
-        reason: 'O preenchimento precisa se distinguir do fundo das opções.',
-      );
-    },
-  );
 
   Future<void> openServices(
     WidgetTester tester, {
@@ -228,19 +201,16 @@ void main() {
   Finder selectionMarker(String name) =>
       find.byKey(ValueKey('services-checkbox-$name'));
 
-  String markerAsset(WidgetTester tester, String name) =>
-      (tester.widget<SvgPicture>(selectionMarker(name)).bytesLoader
-              as SvgAssetLoader)
-          .assetName;
+  Color? markerFill(WidgetTester tester, Finder finder) =>
+      (tester.widget<DecoratedBox>(finder).decoration as BoxDecoration).color;
 
-  String categoryMarkerAsset(WidgetTester tester, String name) =>
-      (tester
-                  .widget<SvgPicture>(
-                    find.byKey(ValueKey('services-category-checkbox-$name')),
-                  )
-                  .bytesLoader
-              as SvgAssetLoader)
-          .assetName;
+  Color? optionFill(WidgetTester tester, String name) =>
+      markerFill(tester, selectionMarker(name));
+
+  Color? categoryFill(WidgetTester tester, String name) => markerFill(
+    tester,
+    find.byKey(ValueKey('services-category-checkbox-$name')),
+  );
 
   Future<void> selectService(WidgetTester tester, String service) async {
     const serviceCategories = {
@@ -262,6 +232,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'marcador selecionado mantém contraste gráfico de pelo menos 3:1',
+    (tester) async {
+      await openServices(tester);
+      await selectService(tester, 'Hemograma');
+      const surface = Color(0xFFECBEC0);
+      final fill = optionFill(tester, 'Hemograma')!;
+      expect(
+        _contrastRatio(Color.alphaBlend(fill, surface), surface),
+        greaterThanOrEqualTo(3),
+      );
+    },
+  );
+
   testWidgets('caixas alternam sem navegar e um serviço segue compatível', (
     tester,
   ) async {
@@ -275,17 +259,11 @@ void main() {
     await selectService(tester, 'Hemograma');
     expect(find.byType(ConvenioScreen), findsNothing);
     expect(tester.widget<ElevatedButton>(continueButton).onPressed, isNotNull);
-    expect(
-      markerAsset(tester, 'Hemograma'),
-      'assets/imagens/figma/services-checkbox-selected.svg',
-    );
+    expect(optionFill(tester, 'Hemograma'), VetColors.brownSecondary);
 
     await selectService(tester, 'Hemograma');
     expect(tester.widget<ElevatedButton>(continueButton).onPressed, isNull);
-    expect(
-      markerAsset(tester, 'Hemograma'),
-      'assets/imagens/figma/services-checkbox-unselected.svg',
-    );
+    expect(optionFill(tester, 'Hemograma'), Colors.transparent);
 
     await selectService(tester, 'Hemograma');
     await tester.ensureVisible(continueButton);
@@ -413,8 +391,8 @@ void main() {
     await tester.tap(lastVaccine);
     await tester.pumpAndSettle();
     expect(
-      markerAsset(tester, 'Gripe oral ou intranasal'),
-      'assets/imagens/figma/services-checkbox-selected.svg',
+      optionFill(tester, 'Gripe oral ou intranasal'),
+      VetColors.brownSecondary,
     );
   });
 
@@ -540,10 +518,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('V8'), findsNothing);
-    expect(
-      categoryMarkerAsset(tester, 'Vacinas'),
-      'assets/imagens/figma/services-checkbox-selected.svg',
-    );
+    expect(categoryFill(tester, 'Vacinas'), VetColors.brownSecondary);
     expect(
       tester
           .widget<Semantics>(
@@ -646,17 +621,11 @@ void main() {
         ValueKey('services-category-checkbox-$category'),
       );
       final pill = find.byKey(ValueKey('services-pill-$category'));
-      expect(
-        categoryMarkerAsset(tester, category),
-        'assets/imagens/figma/services-checkbox-unselected.svg',
-      );
+      expect(categoryFill(tester, category), Colors.transparent);
       expect(marker, findsOneWidget);
       await tester.tap(pill);
       await tester.pumpAndSettle();
-      expect(
-        categoryMarkerAsset(tester, category),
-        'assets/imagens/figma/services-checkbox-selected.svg',
-      );
+      expect(categoryFill(tester, category), VetColors.brownSecondary);
       expect(marker, findsOneWidget);
       expect(
         tester.widget<ElevatedButton>(continueButton).onPressed,
@@ -664,10 +633,7 @@ void main() {
       );
       await tester.tap(pill);
       await tester.pumpAndSettle();
-      expect(
-        categoryMarkerAsset(tester, category),
-        'assets/imagens/figma/services-checkbox-unselected.svg',
-      );
+      expect(categoryFill(tester, category), Colors.transparent);
     }
     expect(tester.takeException(), isNull);
   });
@@ -789,10 +755,7 @@ void main() {
     await selectService(tester, 'Hemograma');
     await selectService(tester, 'V10');
     expect(find.byType(ConvenioScreen), findsNothing);
-    expect(
-      markerAsset(tester, 'V10'),
-      'assets/imagens/figma/services-checkbox-selected.svg',
-    );
+    expect(optionFill(tester, 'V10'), VetColors.brownSecondary);
 
     final button = find.byKey(const ValueKey('services-continue'));
     await tester.ensureVisible(button);
