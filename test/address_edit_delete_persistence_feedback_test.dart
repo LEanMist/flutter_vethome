@@ -58,7 +58,7 @@ void main() {
     }
   });
 
-  testWidgets('Excluir no formulário aguarda gravação e avisa na falha', (
+  testWidgets('Excluir na lista aguarda gravação e avisa na falha', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -78,9 +78,9 @@ void main() {
       ),
     );
 
-    await tester.tap(find.bySemanticsLabel('Editar endereço Rua Antiga, 12'));
-    await tester.pumpAndSettle();
-    final deleteButton = find.bySemanticsLabel('Excluir endereço');
+    final deleteButton = find.bySemanticsLabel(
+      'Deletar endereço Rua Antiga, 12',
+    );
     await tester.ensureVisible(deleteButton);
     await tester.tap(deleteButton);
     await tester.pumpAndSettle();

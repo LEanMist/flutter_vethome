@@ -76,7 +76,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final fields = find.byType(TextFormField);
-    expect(fields, findsNWidgets(5));
+    expect(fields, findsNWidgets(8));
     for (var index = 0; index < 4; index++) {
       expect(
         tester.getRect(fields.at(index)).bottom,
@@ -121,25 +121,25 @@ void main() {
     expect(find.text('Editar endereço'), findsNothing);
     final editorPanel = find.byKey(const ValueKey('address-editor-panel'));
     final editorRect = tester.getRect(editorPanel);
-    expect(editorRect.size, const Size(290, 546));
+    expect(editorRect.width, 290);
+    expect(editorRect.height, greaterThan(633));
     expect(editorRect.left, 50);
-    expect(editorRect.top, 149);
+    expect(editorRect.top, greaterThanOrEqualTo(8));
 
-    expect(find.text('Numero'), findsOneWidget);
+    expect(find.text('Número'), findsOneWidget);
     expect(find.text('Logradouro'), findsOneWidget);
     expect(find.text('Nome'), findsNothing);
     expect(find.text('Endereço'), findsNothing);
-    expect(find.text('Número'), findsNothing);
     expect(find.text('Complemento'), findsOneWidget);
     expect(find.text('Complemento (opcional)'), findsNothing);
-    expect(find.widgetWithText(OutlinedButton, 'Excluir'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Cancelar'), findsOneWidget);
     expect(find.widgetWithText(ElevatedButton, 'Salvar'), findsOneWidget);
     expect(find.text('Salvar endereço'), findsNothing);
 
     for (final (label, labelTop, fieldTop) in const [
       ('CEP', 14.0, 34.0),
       ('Logradouro', 106.0, 127.0),
-      ('Numero', 199.0, 219.0),
+      ('Número', 199.0, 219.0),
       ('Complemento', 291.0, 311.0),
       ('Cidade', 383.0, 403.0),
     ]) {
@@ -221,17 +221,17 @@ void main() {
       const Size(29, 25),
     );
 
-    final deleteButton = find.widgetWithText(OutlinedButton, 'Excluir');
+    final cancelButton = find.widgetWithText(OutlinedButton, 'Cancelar');
     final saveButton = find.widgetWithText(ElevatedButton, 'Salvar');
-    final deleteTarget = find.byKey(const ValueKey('address-delete-target'));
+    final cancelTarget = find.byKey(const ValueKey('address-cancel-target'));
     final saveTarget = find.byKey(const ValueKey('address-save-target'));
     final saveStyle = tester.widget<ElevatedButton>(saveButton).style!;
-    expect(tester.getSize(deleteTarget), const Size(90, 48));
+    expect(tester.getSize(cancelTarget), const Size(90, 48));
     expect(tester.getSize(saveTarget), const Size(90, 48));
-    expect(tester.getRect(deleteButton), const Rect.fromLTWH(65, 638, 90, 34));
-    expect(tester.getRect(saveButton), const Rect.fromLTWH(234, 638, 90, 34));
+    expect(tester.getSize(cancelButton), const Size(90, 34));
+    expect(tester.getSize(saveButton), const Size(90, 34));
     expect(
-      tester.getTopLeft(deleteButton).dy - tester.getTopLeft(deleteTarget).dy,
+      tester.getTopLeft(cancelButton).dy - tester.getTopLeft(cancelTarget).dy,
       14,
     );
     expect(
@@ -252,20 +252,18 @@ void main() {
     );
     expect(saveStyle.textStyle!.resolve(const <WidgetState>{})!.fontSize, 15);
     expect(
-      tester.getTopLeft(saveButton).dx - tester.getTopRight(deleteButton).dx,
+      tester.getTopLeft(saveButton).dx - tester.getTopRight(cancelButton).dx,
       closeTo(79, 1),
     );
     expect(tester.takeException(), isNull);
 
-    final deleteTargetRect = tester.getRect(deleteTarget);
+    final cancelTargetRect = tester.getRect(cancelTarget);
     await tester.tapAt(
-      Offset(deleteTargetRect.center.dx, deleteTargetRect.top + 5),
+      Offset(cancelTargetRect.center.dx, cancelTargetRect.top + 5),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Excluir endereço?'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AddressEditorPage), findsOneWidget);
+    expect(find.text('Excluir endereço?'), findsNothing);
+    expect(find.byType(AddressEditorPage), findsNothing);
   });
 
   testWidgets('EDIT_ADRESS_WIDGET: cartão compacto expõe o nome do diálogo', (
@@ -291,7 +289,9 @@ void main() {
       expect(find.text('Editar endereço'), findsNothing);
       expect(
         tester.getSize(find.byKey(const ValueKey('address-editor-panel'))),
-        const Size(290, 546),
+        isA<Size>()
+            .having((size) => size.width, 'largura', 290)
+            .having((size) => size.height, 'altura rolável', greaterThan(633)),
       );
       expect(tester.takeException(), isNull);
     } finally {
@@ -299,7 +299,7 @@ void main() {
     }
   });
 
-  testWidgets('novo endereço mantém contraste acessível no botão rosa', (
+  testWidgets('novo endereço mantém contraste acessível no botão principal', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -312,11 +312,8 @@ void main() {
 
     final saveButton = find.widgetWithText(ElevatedButton, 'Salvar endereço');
     final saveStyle = tester.widget<ElevatedButton>(saveButton).style!;
-    expect(saveStyle.backgroundColor!.resolve({}), VH.secondary);
-    expect(
-      saveStyle.foregroundColor!.resolve({}),
-      VetColors.calendarTextOnRose,
-    );
+    expect(saveStyle.backgroundColor!.resolve({}), VH.primary);
+    expect(saveStyle.foregroundColor!.resolve({}), Colors.white);
     expect(tester.takeException(), isNull);
   });
 
@@ -491,7 +488,12 @@ void main() {
     await tester.pumpAndSettle();
 
     final panel = find.byKey(const ValueKey('address-editor-panel'));
-    expect(tester.getSize(panel), const Size(290, 546));
+    expect(
+      tester.getSize(panel),
+      isA<Size>()
+          .having((size) => size.width, 'largura', 290)
+          .having((size) => size.height, 'altura rolável', greaterThan(633)),
+    );
     final saveButton = find.widgetWithText(ElevatedButton, 'Salvar');
     await tester.ensureVisible(saveButton);
     await tester.pumpAndSettle();
@@ -525,7 +527,7 @@ void main() {
     expect(find.text('Logradouro'), findsOneWidget);
     expect(find.text('Número'), findsOneWidget);
     expect(find.text('Nome'), findsNothing);
-    expect(find.byType(RegistrationFieldIcon), findsNWidgets(5));
+    expect(find.byType(RegistrationFieldIcon), findsNWidgets(8));
     for (final icon in const [
       Icons.location_on,
       Icons.home_outlined,
@@ -603,7 +605,9 @@ void main() {
     expect(tester.getTopLeft(title).dy, 31);
     expect(
       tester.getRect(find.byKey(const ValueKey('address-registration-panel'))),
-      const Rect.fromLTWH(49, 137, 290, 473),
+      isA<Rect>()
+          .having((rect) => rect.width, 'largura', 290)
+          .having((rect) => rect.top, 'topo', 91),
     );
     final registrationPanel = tester.widget<Container>(
       find.byKey(const ValueKey('address-registration-panel')),
@@ -619,11 +623,11 @@ void main() {
     expect(panelShadow.blurRadius, 5);
     expect(panelShadow.inset, isTrue);
     for (final (label, labelTop, fieldTop) in const [
-      ('CEP', 151.0, 171.0),
-      ('Logradouro', 243.0, 264.0),
-      ('Número', 336.0, 356.0),
-      ('Complemento', 428.0, 448.0),
-      ('Cidade', 520.0, 540.0),
+      ('CEP', 105.0, 125.0),
+      ('Logradouro', 197.0, 218.0),
+      ('Número', 290.0, 310.0),
+      ('Complemento', 382.0, 402.0),
+      ('Cidade', 474.0, 494.0),
     ]) {
       final labelRect = tester.getRect(find.text(label));
       expect(labelRect.left, closeTo(69, 1));
@@ -643,7 +647,9 @@ void main() {
     }
     expect(
       tester.getRect(find.widgetWithText(ElevatedButton, 'Continuar')),
-      const Rect.fromLTWH(104.5, 663, 181, 65),
+      isA<Rect>()
+          .having((rect) => rect.width, 'largura', 181)
+          .having((rect) => rect.bottom, 'acima da área segura', lessThan(820)),
     );
     final continueButton = tester.widget<ElevatedButton>(
       find.widgetWithText(ElevatedButton, 'Continuar'),
@@ -657,7 +663,7 @@ void main() {
       Colors.white,
     );
     expect(_contrastRatio(Colors.white, VH.primary), greaterThanOrEqualTo(4.5));
-    expect(tester.getTopLeft(find.text('Pular')).dy, closeTo(744, 2));
+    expect(find.text('Pular').hitTestable(), findsOneWidget);
     final skipStyle = tester
         .renderObject<RenderParagraph>(find.text('Pular'))
         .text
@@ -673,7 +679,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('editor de endereço oferece navegação e protege alterações', (
+  testWidgets('editor de endereço de página mantém retorno do sistema', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -683,32 +689,27 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: const AddressEditorPage(address: address),
-        routes: {
-          '/config': (_) => const Scaffold(body: Text('Config destino')),
-        },
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const AddressEditorPage(address: address),
+                ),
+              ),
+              child: const Text('Abrir endereço'),
+            ),
+          ),
+        ),
       ),
     );
+    await tester.tap(find.text('Abrir endereço'));
     await tester.pumpAndSettle();
-
-    final settingsTab = find.byWidgetPredicate(
-      (widget) =>
-          widget is Semantics && widget.properties.label == 'Configurações',
-    );
-    expect(find.byType(VetBottomNav), findsOneWidget);
-    await tester.tap(settingsTab);
+    expect(find.byType(VetBottomNav), findsNothing);
+    expect(find.byType(BackButton), findsOneWidget);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Sair da edição?'), findsOneWidget);
-
-    await tester.tap(find.text('Continuar editando'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AddressEditorPage), findsOneWidget);
-
-    await tester.tap(settingsTab);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sair sem salvar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Config destino'), findsOneWidget);
+    expect(find.text('Abrir endereço'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

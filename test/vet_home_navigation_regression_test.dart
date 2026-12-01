@@ -135,41 +135,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('cadastro interno de pet permite trocar de tela com proteção', (
+  testWidgets('cadastro interno de pet mantém o retorno do sistema', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(
       MaterialApp(
-        home: const CadastroPetScreen(initialData: {'flow': 'addPet'}),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.pushNamed(context, '/cadastroPet'),
+              child: const Text('Abrir cadastro interno'),
+            ),
+          ),
+        ),
         routes: {
-          '/config': (_) => const Scaffold(body: Text('Config destino')),
+          '/cadastroPet': (_) =>
+              const CadastroPetScreen(initialData: {'flow': 'addPet'}),
         },
       ),
     );
+    await tester.tap(find.text('Abrir cadastro interno'));
     await tester.pumpAndSettle();
-
-    expect(find.byType(VetBottomNav), findsOneWidget);
-    final settingsTab = find.byWidgetPredicate(
-      (widget) =>
-          widget is Semantics && widget.properties.label == 'Configurações',
-    );
-    await tester.tap(settingsTab);
+    expect(find.byType(VetBottomNav), findsNothing);
+    expect(find.text('Continuar'), findsOneWidget);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Sair do cadastro?'), findsOneWidget);
-    await tester.tap(find.text('Continuar editando'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CadastroPetScreen), findsOneWidget);
-
-    await tester.tap(settingsTab);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sair sem salvar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Config destino'), findsOneWidget);
+    expect(find.text('Abrir cadastro interno'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

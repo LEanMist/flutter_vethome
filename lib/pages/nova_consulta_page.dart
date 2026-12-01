@@ -62,14 +62,6 @@ class NovaConsultaPage extends StatefulWidget {
 }
 
 class _NovaConsultaPageState extends State<NovaConsultaPage> {
-  static const _localityNoticeText =
-      'Demonstração local: esta consulta é salva apenas neste dispositivo e não é enviada à veterinária.';
-  static const _localityNoticeStyle = TextStyle(
-    color: VetColors.brown,
-    fontSize: 12,
-    height: 1.35,
-  );
-
   DateTime _date = DateTime.now().add(const Duration(days: 1));
   late DateTime _calendarMonth;
   TimeOfDay? _time = const TimeOfDay(hour: 12, minute: 0);
@@ -409,7 +401,6 @@ class _NovaConsultaPageState extends State<NovaConsultaPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _localityNotice(),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -432,11 +423,6 @@ class _NovaConsultaPageState extends State<NovaConsultaPage> {
           mobile: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _localityNotice(),
-              ),
-              const SizedBox(height: 12),
               AppointmentBookingCard(
                 service: widget.service,
                 plan: widget.plan,
@@ -489,24 +475,14 @@ class _NovaConsultaPageState extends State<NovaConsultaPage> {
     );
     final navigationHeight = 88 * scale + media.viewPadding.bottom;
     final pagePadding = VH.pagePaddingFor(media.size.width) * scale;
-    final noticeTextPainter = TextPainter(
-      text: TextSpan(
-        text: _localityNoticeText,
-        style: DefaultTextStyle.of(context).style.merge(_localityNoticeStyle),
-      ),
-      textScaler: media.textScaler,
-      textDirection: Directionality.of(context),
-    )..layout(maxWidth: math.max(1, media.size.width - 26));
-    final noticeHeight = math.max(18.0, noticeTextPainter.height) + 8;
-    noticeTextPainter.dispose();
     final actionBottom =
         headerHeight +
         pagePadding +
-        noticeHeight +
-        12 +
         AppointmentBookingCard.saveBottom * cardScale;
     final usableViewportHeight = media.size.height - media.viewInsets.bottom;
-    return actionBottom > usableViewportHeight - navigationHeight;
+    final enlargedText = media.textScaler.scale(16) > 20;
+    return usableViewportHeight <= (enlargedText ? 720 : 640) ||
+        actionBottom > usableViewportHeight - navigationHeight;
   }
 
   Widget _compactConfirmButton() => SizedBox(
@@ -521,27 +497,6 @@ class _NovaConsultaPageState extends State<NovaConsultaPage> {
         minimumSize: const Size.fromHeight(48),
       ),
       child: Text(_saving ? 'Salvando…' : 'Confirmar agendamento'),
-    ),
-  );
-
-  Widget _localityNotice() => Semantics(
-    key: const ValueKey('appointment-locality-notice'),
-    container: true,
-    label: _localityNoticeText,
-    child: ExcludeSemantics(
-      child: const Padding(
-        padding: EdgeInsets.only(bottom: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.info_outline, size: 18, color: VetColors.brown),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(_localityNoticeText, style: _localityNoticeStyle),
-            ),
-          ],
-        ),
-      ),
     ),
   );
 

@@ -24,11 +24,7 @@ class SelectedDateBadge extends StatelessWidget {
         top: Radius.circular(20 * scale),
         bottom: Radius.circular(32 * scale),
       ),
-      gradient: const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [VetColors.roseOverlay50, VetColors.pink],
-      ),
+      color: VetColors.pinkOverlay50,
     ),
     child: Text(
       label,

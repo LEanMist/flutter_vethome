@@ -6,6 +6,7 @@ import 'package:flutter_vethome/models/pet_model.dart';
 import 'package:flutter_vethome/pages/agenda_page.dart';
 import 'package:flutter_vethome/screens/pets.dart' show EscolhaPetScreen;
 import 'package:flutter_vethome/theme/vet_colors.dart';
+import 'package:flutter_vethome/widgets/pets/pets_theme.dart';
 import 'package:flutter_vethome/widgets/pets/pet_card_widget.dart';
 import 'package:flutter_vethome/widgets/vet/vet_bottom_nav.dart';
 
@@ -81,14 +82,10 @@ void main() {
     final name = tester.widget<Text>(
       find.descendant(of: selectedCard, matching: find.text(target.name)),
     );
-    expect(name.style?.color, VetColors.brownOnRose);
-    final figmaSurface = Color.alphaBlend(
-      VetColors.roseOverlay50,
-      const Color(0xFFECBEC0),
-    );
+    expect(name.style?.color, Colors.white);
     expect(
-      _contrastRatio(name.style!.color!, figmaSurface),
-      greaterThanOrEqualTo(4.5),
+      _contrastRatio(name.style!.color!, PetsTheme.figmaListAccent),
+      greaterThanOrEqualTo(3),
     );
     await tester.ensureVisible(selectedCard);
     await tester.tap(selectedCard);

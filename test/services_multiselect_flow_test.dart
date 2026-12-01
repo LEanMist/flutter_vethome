@@ -129,6 +129,10 @@ void main() {
     }
   }
 
+  IconData? categoryArrow(WidgetTester tester, String name) => tester
+      .widget<Icon>(find.byKey(ValueKey('services-category-arrow-$name')))
+      .icon;
+
   testWidgets('Serviços abre com categorias fechadas e permite expandir', (
     tester,
   ) async {
@@ -136,16 +140,7 @@ void main() {
     expect(find.text('Hemograma'), findsNothing);
     expect(find.text('V8'), findsNothing);
     for (final category in ['Exames', 'Vacinas']) {
-      expect(
-        tester
-            .widget<RotatedBox>(
-              find.byKey(
-                ValueKey('services-category-arrow-rotation-$category'),
-              ),
-            )
-            .quarterTurns,
-        0,
-      );
+      expect(categoryArrow(tester, category), Icons.chevron_right);
       await tester.tap(find.byKey(ValueKey('services-pill-$category')));
       await tester.pumpAndSettle();
     }
@@ -246,21 +241,6 @@ void main() {
                   .bytesLoader
               as SvgAssetLoader)
           .assetName;
-
-  String categoryArrowAsset(WidgetTester tester, String name) =>
-      (tester
-                  .widget<SvgPicture>(
-                    find.byKey(ValueKey('services-category-arrow-$name')),
-                  )
-                  .bytesLoader
-              as SvgAssetLoader)
-          .assetName;
-
-  int categoryArrowRotation(WidgetTester tester, String name) => tester
-      .widget<RotatedBox>(
-        find.byKey(ValueKey('services-category-arrow-rotation-$name')),
-      )
-      .quarterTurns;
 
   Future<void> selectService(WidgetTester tester, String service) async {
     const serviceCategories = {
@@ -470,30 +450,16 @@ void main() {
   testWidgets('setas começam no Figma e refletem a interação', (tester) async {
     await openServices(tester);
 
-    const down = 'assets/imagens/figma/services-chevron-down.svg';
-    const right = 'assets/imagens/figma/services-chevron-right.svg';
-    expect(categoryArrowAsset(tester, 'Exames'), down);
-    expect(categoryArrowAsset(tester, 'Vacinas'), right);
-    expect(categoryArrowRotation(tester, 'Exames'), 1);
-    expect(categoryArrowRotation(tester, 'Vacinas'), 1);
-
-    await tester.tap(find.byKey(const ValueKey('services-pill-Exames')));
-    await tester.pumpAndSettle();
-    expect(categoryArrowAsset(tester, 'Exames'), down);
-    expect(categoryArrowRotation(tester, 'Exames'), 0);
-    await tester.tap(find.byKey(const ValueKey('services-pill-Exames')));
-    await tester.pumpAndSettle();
-    expect(categoryArrowAsset(tester, 'Exames'), down);
-    expect(categoryArrowRotation(tester, 'Exames'), 1);
-
-    await tester.tap(find.byKey(const ValueKey('services-pill-Vacinas')));
-    await tester.pumpAndSettle();
-    expect(categoryArrowAsset(tester, 'Vacinas'), right);
-    expect(categoryArrowRotation(tester, 'Vacinas'), 0);
-    await tester.tap(find.byKey(const ValueKey('services-pill-Vacinas')));
-    await tester.pumpAndSettle();
-    expect(categoryArrowAsset(tester, 'Vacinas'), right);
-    expect(categoryArrowRotation(tester, 'Vacinas'), 1);
+    for (final category in ['Exames', 'Vacinas']) {
+      expect(categoryArrow(tester, category), Icons.keyboard_arrow_down);
+      final pill = find.byKey(ValueKey('services-pill-$category'));
+      await tester.tap(pill);
+      await tester.pumpAndSettle();
+      expect(categoryArrow(tester, category), Icons.chevron_right);
+      await tester.tap(pill);
+      await tester.pumpAndSettle();
+      expect(categoryArrow(tester, category), Icons.keyboard_arrow_down);
+    }
 
     expect(tester.takeException(), isNull);
   });

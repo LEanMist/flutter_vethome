@@ -135,7 +135,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final navigation = find.byType(VetBottomNav);
-      expect(tester.getSize(navigation).height, lessThan(110));
+      expect(navigation, findsNothing);
       expect(find.text('Cadastro Pet').hitTestable(), findsOneWidget);
       expect(find.byType(EditableText).hitTestable(), findsWidgets);
       final weightUnit = find.text('kg');

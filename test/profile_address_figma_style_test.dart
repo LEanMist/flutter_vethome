@@ -212,17 +212,19 @@ void main() {
         expect(find.byType(AddressEditorPage), findsOneWidget);
         expect(
           tester.getSize(find.byKey(const ValueKey('address-editor-panel'))),
-          const Size(290, 546),
+          isA<Size>()
+              .having((size) => size.width, 'largura', 290)
+              .having((size) => size.height, 'altura', greaterThan(633)),
         );
         expect(find.text('Editar endereço'), findsNothing);
       } else {
         expect(editedAddress, same(address));
         expect(find.text('Editar endereço'), findsOneWidget);
         final fields = find.byType(TextFormField);
-        expect(fields, findsNWidgets(5));
+        expect(fields, findsNWidgets(8));
         expect(find.text(address.street).hitTestable(), findsOneWidget);
         expect(
-          find.widgetWithText(ElevatedButton, 'Salvar endereço').hitTestable(),
+          find.widgetWithText(ElevatedButton, 'Salvar').hitTestable(),
           findsOneWidget,
         );
       }

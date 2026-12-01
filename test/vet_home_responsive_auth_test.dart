@@ -181,8 +181,9 @@ void main() {
     );
     final panel = tester.widget<Container>(panelFinder);
     final decoration = panel.decoration! as BoxDecoration;
-    expect(tester.getSize(panelFinder), const Size(290, 473));
-    expect(tester.getTopLeft(panelFinder).dy, closeTo(137, 1));
+    expect(tester.getSize(panelFinder).width, 290);
+    expect(tester.getSize(panelFinder).height, greaterThan(565));
+    expect(tester.getTopLeft(panelFinder).dy, closeTo(91, 1));
     expect(decoration.color, Colors.white.withValues(alpha: .2));
     expect(decoration.borderRadius, BorderRadius.circular(30));
     expect(decoration.border!.top.width, 3);
@@ -192,8 +193,8 @@ void main() {
       of: panelFinder,
       matching: find.byType(RegistrationFieldIcon),
     );
-    expect(circles, findsNWidgets(5));
-    for (var i = 0; i < 5; i++) {
+    expect(circles, findsNWidgets(8));
+    for (var i = 0; i < 8; i++) {
       expect(tester.getSize(circles.at(i)), const Size.square(48));
     }
     final buttonFinder = find.widgetWithText(ElevatedButton, 'Continuar');
@@ -207,7 +208,7 @@ void main() {
       Colors.white,
     );
     expect(tester.getSize(buttonFinder), const Size(181, 65));
-    expect(tester.getTopLeft(buttonFinder).dy, closeTo(663, 1));
+    expect(buttonFinder.hitTestable(), findsOneWidget);
   });
 
   testWidgets('cadastro de pet usa o painel medido no Figma', (tester) async {

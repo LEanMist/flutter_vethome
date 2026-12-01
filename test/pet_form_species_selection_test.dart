@@ -103,40 +103,54 @@ void main() {
     }
   });
 
-  testWidgets(
-    'reselecionar espécie preserva raça na edição; mudar espécie limpa',
-    (tester) async {
-      final pet = PetModel(
-        name: 'Bidu',
-        imagePath: '',
-        description: '',
-        species: 'Cachorro',
-        sex: 'Macho',
-        weightKg: 8,
-        birthDate: DateTime(2020, 1, 1),
-        breed: 'Poodle',
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: VetTheme.light(),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: PetForm(title: 'Editar pet', pet: pet, onSaved: (_) {}),
-            ),
+  testWidgets('mudar a espécie preserva a raça digitada e troca as sugestões', (
+    tester,
+  ) async {
+    final pet = PetModel(
+      name: 'Bidu',
+      imagePath: '',
+      description: '',
+      species: 'Cachorro',
+      sex: 'Macho',
+      weightKg: 8,
+      birthDate: DateTime(2020, 1, 1),
+      breed: 'Poodle',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VetTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PetForm(title: 'Editar pet', pet: pet, onSaved: (_) {}),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await chooseSpecies(tester, 'Espécie', 'Cachorro');
-      expect(
-        tester.widget<TextFormField>(breedInput()).controller!.text,
-        'Poodle',
-      );
+    await chooseSpecies(tester, 'Espécie', 'Cachorro');
+    expect(
+      tester.widget<TextFormField>(breedInput()).controller!.text,
+      'Poodle',
+    );
 
-      await chooseSpecies(tester, 'Espécie', 'Gato');
-      expect(tester.widget<TextFormField>(breedInput()).controller!.text, '');
-      expect(tester.takeException(), isNull);
-    },
-  );
+    await chooseSpecies(tester, 'Espécie', 'Gato');
+    expect(
+      tester.widget<TextFormField>(breedInput()).controller!.text,
+      'Poodle',
+    );
+    await tester.ensureVisible(breedInput());
+    await tester.enterText(breedInput(), 'SIAMES');
+    await tester.pumpAndSettle();
+    expect(find.text('Siamês'), findsOneWidget);
+    expect(find.text('Poodle'), findsNothing);
+    await tester.tap(find.text('Siamês'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextFormField>(breedInput()).controller!.text,
+      'Siamês',
+    );
+    expect(find.byKey(const ValueKey('field-suggestions')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

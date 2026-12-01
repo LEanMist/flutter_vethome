@@ -226,7 +226,7 @@ void main() {
     expect(VetRepository.pets, isEmpty);
     expect(find.text('Concluído'), findsOneWidget);
   });
-  testWidgets('trocar espécie limpa raça e troca sugestões', (tester) async {
+  testWidgets('trocar espécie mantém a raça e troca sugestões', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: CadastroPetScreen()));
     await choose(tester, 'Tipo de Animal', 'Cachorro');
     await fill(tester, 'Raça', 'gold');
@@ -235,7 +235,10 @@ void main() {
     await tester.tap(find.text('Golden Retriever'));
     await tester.pump();
     await choose(tester, 'Tipo de Animal', 'Gato');
-    expect(tester.widget<TextFormField>(field('Raça')).controller!.text, '');
+    expect(
+      tester.widget<TextFormField>(field('Raça')).controller!.text,
+      'Golden Retriever',
+    );
   });
   testWidgets(
     'CEP preenche campos editáveis e pede confirmação de divergência',
@@ -255,15 +258,15 @@ void main() {
       await fill(tester, 'CEP', '01001000');
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextFormField>(field('Endereço')).controller!.text,
+        tester.widget<TextFormField>(field('Logradouro')).controller!.text,
         'Praça da Sé',
       );
       expect(
         tester.widget<TextFormField>(field('Cidade')).controller!.text,
         'São Paulo',
       );
-      await fill(tester, 'Endereço', 'Rua editada');
-      await fill(tester, 'Numero', '15');
+      await fill(tester, 'Logradouro', 'Rua editada');
+      await fill(tester, 'Número', '15');
       expect(find.text('Nome'), findsNothing);
       await tester.ensureVisible(find.text('Salvar endereço'));
       await tester.tap(find.text('Salvar endereço'));
@@ -305,7 +308,7 @@ void main() {
         tester
             .widget<TextField>(
               find.descendant(
-                of: field('Endereço'),
+                of: field('Logradouro'),
                 matching: find.byType(TextField),
               ),
             )

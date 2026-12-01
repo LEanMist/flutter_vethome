@@ -44,7 +44,7 @@ class _BlockingClearStorage extends LocalStorage {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('exclusão pelo editor distingue bloqueio de falha ao salvar', (
+  testWidgets('Cancelar fecha o editor durante limpeza sem pedir exclusão', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -77,37 +77,14 @@ void main() {
     );
     expect(find.byKey(const ValueKey('address-editor-dialog')), findsOneWidget);
 
-    final deleteButton = find.bySemanticsLabel('Excluir endereço');
-    await tester.ensureVisible(deleteButton);
-    await tester.tap(deleteButton);
-    await tester.pumpAndSettle(
-      const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate,
-      const Duration(seconds: 3),
-    );
-    expect(find.text('Excluir endereço?'), findsOneWidget);
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('Excluir'),
-      ),
-    );
-    await tester.pumpAndSettle(
-      const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate,
-      const Duration(seconds: 3),
-    );
+    final cancelButton = find.byKey(const ValueKey('address-cancel-target'));
+    await tester.ensureVisible(cancelButton);
+    await tester.tap(cancelButton);
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('address-editor-dialog')), findsNothing);
-    expect(VetRepository.addresses, hasLength(1));
-    expect(
-      find.text(
-        'A exclusão individual foi bloqueada enquanto os dados estavam '
-        'sendo limpos.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Excluir endereço?'), findsNothing);
+    expect(VetRepository.addresses.single.id, address.id);
     expect(tester.takeException(), isNull);
 
     storage.finishClear.complete();

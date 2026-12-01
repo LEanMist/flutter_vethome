@@ -36,7 +36,9 @@ indisponível até a integração com o backend.
 
 Na demonstração, o Cliente também pode entrar com o e-mail cadastrado
 localmente e a senha fictícia da tabela. O botão **Contas da demonstração**
-no Login exibe as instruções. Use dados fictícios no cadastro e nas duas áreas.
+no Login reúne as instruções e explica o armazenamento local. Mensagens e
+consultas ficam no dispositivo e as conversas da Gabriela duram uma sessão.
+Use dados fictícios no cadastro e nas duas áreas.
 
 
 Use o Flutter 3.50.1, a versão fixada na integração contínua. Na pasta do projeto:

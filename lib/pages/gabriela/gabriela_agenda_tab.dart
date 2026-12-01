@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../theme/vet_colors.dart';
-import '../../widgets/auth/demo_mode_notice.dart';
 import '../../widgets/selected_date_badge.dart';
 import '../../widgets/vet/vet_centered_dialog.dart';
 import 'gabriela_calendar_picker.dart';
@@ -126,23 +125,8 @@ class _GabrielaAgendaTabState extends State<GabrielaAgendaTab> {
                     ],
                   ),
                 ),
-                SizedBox(height: (showingDemo ? 25 : 40) * s),
-                if (showingDemo) ...[
-                  const DemoModeNotice(
-                    compact: true,
-                    message: 'Consultas demonstrativas',
-                  ),
-                  SizedBox(height: 10 * s),
-                ] else ...[
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24),
-                    child: DemoModeNotice(
-                      message:
-                          'Agenda demonstrativa. Consultas de clientes não são compartilhadas.',
-                    ),
-                  ),
-                  demoShortcut,
-                ],
+                SizedBox(height: 34 * s),
+                if (!showingDemo) demoShortcut,
                 if (appointments.isEmpty)
                   Padding(
                     padding: EdgeInsets.all(24 * s),

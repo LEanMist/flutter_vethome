@@ -207,8 +207,7 @@ class _EscolhaPetScreenState extends State<EscolhaPetScreen> {
                     child: PetCardWidget(
                       key: ValueKey('pet-choice-${pet.id}'),
                       pet: pet,
-                      // Dark text keeps AA contrast over the Figma rose pill.
-                      nameColor: VetColors.brownOnRose,
+                      figmaList: true,
                       onTap: () => _selectPet(context, pet.id),
                     ),
                   );
@@ -347,20 +346,12 @@ class _ServicosScreenState extends State<ServicosScreen> {
     final desktop = media.size.width >= VH.desktopBreakpoint;
     final availableHeight =
         media.size.height - media.padding.top - media.viewInsets.bottom;
-    final shortViewport = availableHeight < 775 + media.padding.bottom;
+    final shortViewport = availableHeight < 825 + media.padding.bottom;
     final petSpecies = PetSpecies.parse(pet.species);
     final categories = ServiceCatalog.categoriesFor(petSpecies);
     final orderedSelection = [
       for (final group in categories.values) ...group.where(_selected.contains),
     ];
-    final species = switch (petSpecies) {
-      PetSpecies.dog => 'CÃO',
-      PetSpecies.cat => 'GATO',
-      null => switch (pet.species?.trim()) {
-        null || '' => 'PET',
-        final label => label.toUpperCase(),
-      },
-    };
     return VHPage(
       tab: '/servicos',
       showBottomNav: false,
@@ -372,7 +363,9 @@ class _ServicosScreenState extends State<ServicosScreen> {
             )
           : null,
       children: [
-        desktop ? const VHHeader('Serviços') : _servicesHeader(pet, species),
+        desktop
+            ? const VHHeader('Serviços')
+            : _BookingChoiceHeader(title: 'Serviços', pet: pet),
         Padding(
           padding: EdgeInsets.fromLTRB(
             desktop ? 20 : 0,
@@ -429,85 +422,6 @@ class _ServicosScreenState extends State<ServicosScreen> {
     );
   }
 
-  Widget _servicesHeader(dynamic pet, String species) => SizedBox(
-    height: 157,
-    child: DecoratedBox(
-      decoration: const BoxDecoration(
-        color: VH.secondary,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
-      ),
-      child: Stack(
-        children: [
-          const Positioned(
-            top: 37,
-            left: 40,
-            right: 40,
-            child: Text(
-              'Serviços',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: VH.headingFontFamily,
-                fontSize: 30,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                width: 173,
-                height: 59,
-                decoration: inset_shadow.BoxDecoration(
-                  color: VH.secondary.withValues(alpha: .2),
-                  borderRadius: VH.headerInsetBorderRadius,
-                  boxShadow: const [
-                    inset_shadow.BoxShadow(
-                      color: VH.shadowSubtle,
-                      offset: Offset(2, 2),
-                      blurRadius: 2,
-                      inset: true,
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        species,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: VH.bodyFontFamily,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    PetAvatar(
-                      image: pet.imagePath,
-                      photoBase64: pet.photoBase64,
-                      species: pet.species,
-                      size: 32,
-                      listSilhouette: true,
-                      silhouetteColor: Colors.white,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
   Widget _continueButton(
     String petId,
     List<String> selection, {
@@ -530,8 +444,6 @@ class _ServicosScreenState extends State<ServicosScreen> {
     ),
   );
 
-  // Ajuste exclusivo de Serviços: categoria Montserrat Alternates 20 px,
-  // sem alterar VetChoicePill utilizado pelas outras telas.
   Widget _servicePill(
     String name, {
     required VoidCallback onTap,
@@ -540,124 +452,86 @@ class _ServicosScreenState extends State<ServicosScreen> {
     if (MediaQuery.sizeOf(context).width >= VH.desktopBreakpoint) {
       return _desktopServicePill(name, selected);
     }
-
     final visual = _ServiceCategoryVisual.forName(name);
-    final dynamicArrow = _isCategoryExpanded(name)
-        ? _ServiceCategoryArrow.down
-        : _ServiceCategoryArrow.right;
-    final borderRadius = visual.borderRadius;
-    final gradient = LinearGradient(
-      begin: Alignment(-1, -visual.gradientAlignmentY),
-      end: Alignment(1, visual.gradientAlignmentY),
-      colors: const [VH.secondary, VH.background],
-      stops: visual.gradientStops,
+    final radius = visual.radius;
+    final isExpanded = _isCategoryExpanded(name);
+    final largeText = MediaQuery.textScalerOf(context).scale(20) > 22;
+    final label = Text(
+      name,
+      key: ValueKey('services-category-label-$name'),
+      style: TextStyle(
+        fontFamily: VH.bodyFontFamily,
+        fontWeight: FontWeight.bold,
+        fontSize: 20,
+        color: MediaQuery.highContrastOf(context)
+            ? VetColors.calendarTextOnRose
+            : Colors.white,
+        shadows: const [Shadow(color: VetColors.brownSecondary, blurRadius: 2)],
+      ),
     );
     return SizedBox(
       key: ValueKey('services-category-row-$name'),
-      width: 320,
-      height: 59,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: visual.left,
-            top: 0,
-            width: visual.width,
-            height: 59,
-            child: Material(
-              color: Colors.transparent,
-              child: Ink(
-                key: ValueKey('services-pill-$name'),
-                decoration: BoxDecoration(
-                  gradient: gradient,
-                  borderRadius: borderRadius,
-                  boxShadow: VH.controlShadow,
+      width: visual.width,
+      child: _BookingChoiceSurface(
+        surfaceKey: ValueKey('services-pill-$name'),
+        radius: radius,
+        gradient: LinearGradient(
+          begin: Alignment(-1, -visual.gradientTilt),
+          end: Alignment(1, visual.gradientTilt),
+          colors: const [VH.secondary, VH.background],
+          stops: visual.gradientStops,
+        ),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 59),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              10,
+              visual.directChoice ? 25 : 22,
+              10,
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  key: ValueKey('services-category-icon-$name'),
+                  width: 30,
+                  height: 30,
+                  child: VetPictogram(name),
                 ),
-                child: InkWell(
-                  onTap: onTap,
-                  borderRadius: borderRadius,
-                  overlayColor: WidgetStateProperty.resolveWith(
-                    VH.interactionOverlay,
-                  ),
-                  child: SizedBox(
-                    height: 59,
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          left: visual.iconLeft,
-                          top: visual.iconTop,
-                          width: visual.iconWidth,
-                          height: visual.iconHeight,
-                          child: SizedBox(
-                            key: ValueKey('services-category-icon-$name'),
-                            child: VetPictogram(name),
-                          ),
+                const SizedBox(width: 15),
+                Expanded(
+                  child: largeText
+                      ? label
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: label,
                         ),
-                        Positioned(
-                          left: visual.labelLeft,
-                          top: 18,
-                          right: visual.width - visual.arrowLeft + 8,
-                          child: Text(
-                            name,
-                            key: ValueKey('services-category-label-$name'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: VH.bodyFontFamily,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 20,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                        if (visual.arrow == _ServiceCategoryArrow.checkbox)
-                          Positioned(
-                            left: visual.arrowLeft,
-                            top: 21,
-                            width: 16,
-                            height: 16,
-                            child: SvgPicture.asset(
-                              selected
-                                  ? _selectedServiceMarker
-                                  : _unselectedServiceMarker,
-                              key: ValueKey('services-category-checkbox-$name'),
-                            ),
-                          )
-                        else
-                          Positioned(
-                            left: visual.arrowLeft,
-                            top: visual.arrowTop,
-                            width: visual.arrowWidth,
-                            height: visual.arrowHeight,
-                            child: IgnorePointer(
-                              child: RotatedBox(
-                                key: ValueKey(
-                                  'services-category-arrow-rotation-$name',
-                                ),
-                                quarterTurns:
-                                    dynamicArrow == _ServiceCategoryArrow.down
-                                    ? 1
-                                    : 0,
-                                child: SvgPicture.asset(
-                                  visual.arrow == _ServiceCategoryArrow.down
-                                      ? 'assets/imagens/figma/services-chevron-down.svg'
-                                      : 'assets/imagens/figma/services-chevron-right.svg',
-                                  key: ValueKey(
-                                    'services-category-arrow-$name',
-                                  ),
-                                  fit: BoxFit.fill,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                if (visual.directChoice)
+                  SvgPicture.asset(
+                    selected
+                        ? _selectedServiceMarker
+                        : _unselectedServiceMarker,
+                    key: ValueKey('services-category-checkbox-$name'),
+                    width: 16,
+                    height: 16,
+                  )
+                else
+                  Icon(
+                    isExpanded
+                        ? Icons.keyboard_arrow_down
+                        : Icons.chevron_right,
+                    key: ValueKey('services-category-arrow-$name'),
+                    size: 22,
+                    color: VH.foreground,
+                  ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -953,118 +827,201 @@ class _ServicosScreenState extends State<ServicosScreen> {
   }
 }
 
-enum _ServiceCategoryArrow { down, right, checkbox }
-
 class _ServiceCategoryVisual {
-  const _ServiceCategoryVisual({
-    required this.left,
-    required this.width,
-    required this.iconLeft,
-    required this.iconTop,
-    required this.iconWidth,
-    required this.iconHeight,
-    required this.labelLeft,
-    required this.gradientAlignmentY,
-    required this.borderRadius,
-    required this.arrow,
-    this.arrowLeft = 0,
-    this.arrowTop = 0,
-    this.arrowWidth = 0,
-    this.arrowHeight = 0,
+  const _ServiceCategoryVisual(
+    this.width,
+    this.gradientTilt,
+    this.radius, {
+    this.directChoice = false,
     this.gradientStops,
   });
 
-  final double left;
   final double width;
-  final double iconLeft;
-  final double iconTop;
-  final double iconWidth;
-  final double iconHeight;
-  final double labelLeft;
-  final double gradientAlignmentY;
-  final BorderRadius borderRadius;
-  final _ServiceCategoryArrow arrow;
-  final double arrowLeft;
-  final double arrowTop;
-  final double arrowWidth;
-  final double arrowHeight;
+  final double gradientTilt;
+  final BorderRadius radius;
+  final bool directChoice;
   final List<double>? gradientStops;
 
   static _ServiceCategoryVisual forName(String name) => switch (name) {
     'Exames' => const _ServiceCategoryVisual(
-      left: 0,
-      width: 263,
-      iconLeft: 15,
-      iconTop: 19,
-      iconWidth: 30,
-      iconHeight: 30,
-      labelLeft: 61,
-      gradientAlignmentY: 1.07212,
-      borderRadius: BorderRadius.only(
+      263,
+      1.07212,
+      BorderRadius.only(
         topRight: Radius.circular(800),
         bottomRight: Radius.circular(400),
       ),
-      arrow: _ServiceCategoryArrow.down,
-      arrowLeft: 220.45,
-      arrowTop: 25.996,
-      arrowWidth: 19.698,
-      arrowHeight: 11.124,
     ),
     'Vacinas' => const _ServiceCategoryVisual(
-      left: 0,
-      width: 263,
-      iconLeft: 16.669,
-      iconTop: 15,
-      iconWidth: 31.181,
-      iconHeight: 30,
-      labelLeft: 62,
-      gradientAlignmentY: 0.0756,
-      gradientStops: [0.0019273, 0.99814],
-      borderRadius: BorderRadius.only(
-        topRight: Radius.circular(25),
-        bottomRight: Radius.circular(25),
-      ),
-      arrow: _ServiceCategoryArrow.right,
-      arrowLeft: 226.345,
-      arrowTop: 21.735,
-      arrowWidth: 8.008,
-      arrowHeight: 16.63,
+      263,
+      .0756,
+      BorderRadius.horizontal(right: Radius.circular(25)),
+      gradientStops: [.0019273, .99814],
     ),
     'Microchipagem' => const _ServiceCategoryVisual(
-      left: 0,
-      width: 300,
-      iconLeft: 16,
-      iconTop: 14,
-      iconWidth: 30,
-      iconHeight: 30,
-      labelLeft: 61,
-      gradientAlignmentY: 0.0756,
-      gradientStops: [0.0019273, 0.99814],
-      borderRadius: BorderRadius.only(
-        topRight: Radius.circular(25),
-        bottomRight: Radius.circular(25),
-      ),
-      arrow: _ServiceCategoryArrow.checkbox,
-      arrowLeft: 259,
+      300,
+      .0756,
+      BorderRadius.horizontal(right: Radius.circular(25)),
+      directChoice: true,
+      gradientStops: [.0019273, .99814],
     ),
     'Atestados' => const _ServiceCategoryVisual(
-      left: -5,
-      width: 305,
-      iconLeft: 23,
-      iconTop: 15,
-      iconWidth: 26,
-      iconHeight: 29,
-      labelLeft: 61,
-      gradientAlignmentY: -0.8813,
-      borderRadius: BorderRadius.only(
+      300,
+      -.8813,
+      BorderRadius.only(
         topRight: Radius.circular(400),
         bottomRight: Radius.circular(800),
       ),
-      arrow: _ServiceCategoryArrow.checkbox,
-      arrowLeft: 264,
+      directChoice: true,
     ),
     _ => throw ArgumentError.value(name, 'name', 'Categoria desconhecida'),
   };
+}
+
+class _BookingChoiceHeader extends StatelessWidget {
+  const _BookingChoiceHeader({required this.title, required this.pet});
+
+  final String title;
+  final PetModel pet;
+
+  @override
+  Widget build(BuildContext context) {
+    final species = switch (PetSpecies.parse(pet.species)) {
+      PetSpecies.dog => 'CÃO',
+      PetSpecies.cat => 'GATO',
+      null => switch (pet.species?.trim()) {
+        null || '' => 'PET',
+        final label => label.toUpperCase(),
+      },
+    };
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: VH.secondary,
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(VH.radiusXLarge),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 37),
+        child: Column(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 61),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: VH.onSecondary,
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: VH.headingFontFamily,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Semantics(
+              label: 'Pet selecionado: ${pet.name}, espécie $species',
+              excludeSemantics: true,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 59, maxWidth: 195),
+                width: 173,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: inset_shadow.BoxDecoration(
+                  border: Border.all(
+                    color: VetColors.brown.withValues(alpha: .30),
+                  ),
+                  borderRadius: VH.headerInsetBorderRadius,
+                  boxShadow: const [
+                    inset_shadow.BoxShadow(
+                      color: VH.shadowSubtle,
+                      offset: Offset(2, 2),
+                      blurRadius: 2,
+                      inset: true,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        species,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontFamily: VH.bodyFontFamily,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    PetAvatar(
+                      image: pet.imagePath,
+                      photoBase64: pet.photoBase64,
+                      species: pet.species,
+                      size: 32,
+                      listSilhouette: true,
+                      silhouetteColor: Colors.white,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BookingChoiceSurface extends StatelessWidget {
+  const _BookingChoiceSurface({
+    required this.surfaceKey,
+    required this.radius,
+    required this.gradient,
+    required this.onTap,
+    required this.child,
+  });
+
+  final Key surfaceKey;
+  final BorderRadius radius;
+  final Gradient gradient;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: Ink(
+      key: surfaceKey,
+      decoration: BoxDecoration(
+        gradient: gradient,
+        borderRadius: radius,
+        boxShadow: VH.controlShadow,
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        overlayColor: WidgetStateProperty.resolveWith(VH.interactionOverlay),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: VetColors.brown.withValues(alpha: .23)),
+          ),
+          child: child,
+        ),
+      ),
+    ),
+  );
 }
 
 typedef _PlanOption = ({
@@ -1159,7 +1116,7 @@ class ConvenioScreen extends StatelessWidget {
       children: [
         VetResponsiveLayout(
           breakpoint: VH.compactBreakpoint,
-          mobile: _figmaHeader(pet),
+          mobile: _BookingChoiceHeader(title: 'Convênio', pet: pet),
           desktop: const VHHeader('Convênio'),
         ),
         VetResponsiveLayout(
@@ -1219,120 +1176,6 @@ class ConvenioScreen extends StatelessWidget {
     );
   }
 
-  Widget _figmaHeader(PetModel pet) {
-    final species = switch (PetSpecies.parse(pet.species)) {
-      PetSpecies.dog => 'CÃO',
-      PetSpecies.cat => 'GATO',
-      null => switch (pet.species?.trim()) {
-        null || '' => 'PET',
-        final label => label.toUpperCase(),
-      },
-    };
-    return SizedBox(
-      height: 157,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: VH.secondary,
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(VH.radiusXLarge),
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: 37,
-              left: 50,
-              right: 50,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'Convênio',
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: VH.onSecondary,
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: VH.headingFontFamily,
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Center(
-                child: SizedBox(
-                  width: 173,
-                  height: 59,
-                  child: DecoratedBox(
-                    decoration: inset_shadow.BoxDecoration(
-                      color: VH.secondary.withValues(alpha: .2),
-                      borderRadius: VH.headerInsetBorderRadius,
-                      boxShadow: const [
-                        inset_shadow.BoxShadow(
-                          color: VH.shadowSubtle,
-                          offset: Offset(2, 2),
-                          blurRadius: 2,
-                          inset: true,
-                        ),
-                      ],
-                    ),
-                    child: Semantics(
-                      label: 'Pet selecionado: ${pet.name}, espécie $species',
-                      child: ExcludeSemantics(
-                        child: Stack(
-                          children: [
-                            Positioned(
-                              left: 8,
-                              width: 110,
-                              top: 0,
-                              bottom: 0,
-                              child: Center(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    species,
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontFamily: VH.bodyFontFamily,
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 117,
-                              top: 12,
-                              width: 32,
-                              height: 36,
-                              child: PetAvatar(
-                                image: pet.imagePath,
-                                photoBase64: pet.photoBase64,
-                                species: pet.species,
-                                size: 32,
-                                listSilhouette: true,
-                                silhouetteColor: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   /// Pílula do Figma colada à borda esquerda, gradiente rosa→fundo e
   /// setas duplas fora da pílula. Mesma rota/argumentos de [_plans].
   Widget _figmaPlan(
@@ -1366,46 +1209,33 @@ class ConvenioScreen extends StatelessWidget {
         Flexible(
           child: ConstrainedBox(
             constraints: BoxConstraints.tightFor(width: plan.width),
-            child: Material(
-              color: Colors.transparent,
-              child: Ink(
-                key: ValueKey('convenio-plan-pill-${plan.id}'),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: begin,
-                    end: end,
-                    colors: const [VH.secondary, VH.background],
+            child: _BookingChoiceSurface(
+              surfaceKey: ValueKey('convenio-plan-pill-${plan.id}'),
+              radius: radius,
+              gradient: LinearGradient(
+                begin: begin,
+                end: end,
+                colors: const [VH.secondary, VH.background],
+              ),
+              onTap: open,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 59),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    plan.left,
+                    verticalPadding,
+                    12,
+                    verticalPadding,
                   ),
-                  borderRadius: radius,
-                  boxShadow: VH.controlShadow,
-                ),
-                child: InkWell(
-                  onTap: open,
-                  borderRadius: radius,
-                  mouseCursor: SystemMouseCursors.click,
-                  overlayColor: WidgetStateProperty.resolveWith(
-                    VH.interactionOverlay,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 59),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        plan.left,
-                        verticalPadding,
-                        12,
-                        verticalPadding,
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: allowPlanTitleWrap
-                            ? Text(plan.label, style: _planTitleStyle)
-                            : FittedBox(
-                                alignment: Alignment.centerLeft,
-                                fit: BoxFit.scaleDown,
-                                child: Text(plan.label, style: _planTitleStyle),
-                              ),
-                      ),
-                    ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: allowPlanTitleWrap
+                        ? Text(plan.label, style: _planTitleStyle)
+                        : FittedBox(
+                            alignment: Alignment.centerLeft,
+                            fit: BoxFit.scaleDown,
+                            child: Text(plan.label, style: _planTitleStyle),
+                          ),
                   ),
                 ),
               ),
@@ -1422,19 +1252,7 @@ class ConvenioScreen extends StatelessWidget {
                 tooltip: plan.label,
                 padding: EdgeInsets.zero,
                 onPressed: open,
-                icon: SizedBox(
-                  width: 22,
-                  height: 29,
-                  child: Center(
-                    child: Image.asset(
-                      'assets/imagens/figma/convenio-chevron.png',
-                      width: 17,
-                      height: 19,
-                      fit: BoxFit.fill,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                ),
+                icon: const VetChevron(strokeWidth: 2.5),
               ),
             ),
           ),

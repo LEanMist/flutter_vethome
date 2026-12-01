@@ -410,7 +410,7 @@ void main() {
       await fill(t, 'Data de Nascimento', '02/04/2020');
       await fill(t, 'Raça', 'SRD');
       await t.pumpAndSettle();
-      await t.tap(find.widgetWithText(ListTile, 'SRD / Sem raça definida'));
+      await t.tap(find.widgetWithText(ListTile, 'Sem raça definida (SRD)'));
       await t.pumpAndSettle();
       await t.tap(find.text('Continuar'));
       await t.pump();
@@ -528,15 +528,15 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      final button = t.widget<Text>(find.text('Salvar endereço'));
+      final save = find.text('Salvar');
+      await t.ensureVisible(save);
+      await t.pumpAndSettle();
+      final button = t.widget<Text>(save);
       expect(button.maxLines, 1);
       expect(button.softWrap, false);
-      expect(
-        t.getBottomRight(find.text('Salvar endereço')).dy,
-        lessThan(size.height),
-      );
+      expect(t.getBottomRight(save).dy, lessThan(size.height));
       expect(field('Nome'), findsNothing);
-      for (final label in ['Endereço', 'Complemento', 'Cidade']) {
+      for (final label in ['Logradouro', 'Complemento', 'Cidade']) {
         final editable = find.descendant(
           of: field(label),
           matching: find.byType(EditableText),
@@ -546,10 +546,10 @@ void main() {
         final painter = TextPainter(
           text: TextSpan(text: w.controller.text, style: w.style),
           textDirection: TextDirection.ltr,
-        )..layout();
+        )..layout(maxWidth: render.size.width);
         expect(
-          painter.width,
-          lessThanOrEqualTo(render.size.width),
+          painter.height,
+          lessThanOrEqualTo(render.size.height + 1),
           reason: label,
         );
         expect(w.style.fontSize, greaterThanOrEqualTo(12));

@@ -19,18 +19,18 @@ class AddressForm extends StatefulWidget {
     required this.onSaved,
     this.onSkip,
     this.skipButtonStyle,
-    this.onDelete,
+    this.onCancel,
     this.initial,
     this.cepService = const CepService(),
     this.figmaEditLayout = false,
     this.saveErrorMessage,
-    this.pinSaveAction = false,
+    this.pinSaveAction = true,
   });
   final String title;
   final FutureOr<void> Function(SavedAddress) onSaved;
   final FutureOr<void> Function()? onSkip;
   final ButtonStyle? skipButtonStyle;
-  final FutureOr<void> Function(SavedAddress)? onDelete;
+  final VoidCallback? onCancel;
   final SavedAddress? initial;
   final CepService cepService;
   final bool figmaEditLayout;
@@ -64,10 +64,9 @@ class _AddressFormState extends State<AddressForm> {
   int _request = 0;
   bool _loading = false;
   bool _saving = false;
-  bool _showAdditionalFields = false;
   bool _validationAttempted = false;
   bool get _registering => widget.onSkip != null;
-  late final _registrationFocus = <TextEditingController, FocusNode>{
+  late final _fieldFocus = <TextEditingController, FocusNode>{
     for (final field in [
       _cep,
       _street,
@@ -82,7 +81,7 @@ class _AddressFormState extends State<AddressForm> {
   };
   @override
   void dispose() {
-    for (final focus in _registrationFocus.values) {
+    for (final focus in _fieldFocus.values) {
       focus.dispose();
     }
     for (final c in [
@@ -181,24 +180,20 @@ class _AddressFormState extends State<AddressForm> {
       if (mounted && !_validationAttempted) {
         setState(() => _validationAttempted = true);
       }
-      if (_registering) {
-        final invalid = _cepError(_cep.text) != null
-            ? _cep
-            : [
-                _street,
-                _number,
-                _city,
-              ].firstWhere((field) => _required(field.text) != null);
-        _registrationFocus[invalid]?.requestFocus();
-      } else if (widget.initial == null && widget.onSkip == null) {
-        final firstInvalid = invalidFields.first;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (firstInvalid.mounted) {
-            // Mantenha o rótulo acima do campo dentro da área visível.
-            Scrollable.ensureVisible(firstInvalid.context, alignment: .12);
-          }
-        });
-      }
+      final invalid = _cepError(_cep.text) != null
+          ? _cep
+          : [
+              _street,
+              _number,
+              _city,
+            ].firstWhere((field) => _required(field.text) != null);
+      final focus = _fieldFocus[invalid]!;
+      focus.requestFocus();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && focus.context != null) {
+          Scrollable.ensureVisible(focus.context!, alignment: .12);
+        }
+      });
       return;
     }
     setState(() => _saving = true);
@@ -304,18 +299,6 @@ class _AddressFormState extends State<AddressForm> {
     }
   }
 
-  Future<void> _delete() async {
-    final initial = widget.initial;
-    final onDelete = widget.onDelete;
-    if (_saving || initial == null || onDelete == null) return;
-    setState(() => _saving = true);
-    try {
-      await onDelete(initial);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
   Widget _field(
     String label,
     IconData icon,
@@ -323,75 +306,46 @@ class _AddressFormState extends State<AddressForm> {
     FormFieldValidator<String>? validator,
     ValueChanged<String>? onChanged,
   }) {
-    final registrationLayout =
-        widget.onSkip != null &&
-        MediaQuery.sizeOf(context).width < VH.desktopBreakpoint;
-    final editingLayout =
-        widget.initial != null &&
-        widget.onDelete != null &&
-        MediaQuery.sizeOf(context).width < VH.desktopBreakpoint;
-    final field = VHField(
+    final editingLayout = widget.figmaEditLayout;
+    final canWrap =
+        controller == _street ||
+        controller == _complement ||
+        controller == _city ||
+        controller == _district ||
+        controller == _name;
+    return VHField(
       label,
       icon,
       key: ValueKey(label),
       compact: true,
-      figmaForm: _registering || editingLayout,
-      circularPrefix: _registering,
-      circularPrefixWidth: _registering ? 56 : null,
+      figmaForm: true,
+      circularPrefix: !editingLayout,
+      circularPrefixWidth: editingLayout ? null : 56,
       figmaFillColor: editingLayout
           ? VH.secondary.withValues(alpha: .25)
           : null,
       textAlign: editingLayout ? TextAlign.center : TextAlign.start,
-      figmaContentPaddingRight: controller == _city
-          ? 50
-          : editingLayout
-          ? 34
-          : null,
+      figmaContentPaddingRight: editingLayout ? 34 : null,
       labelAbove: true,
       showErrorBelowSurface: _registering,
-      focusNode: _registering ? _registrationFocus[controller] : null,
+      focusNode: _fieldFocus[controller],
       textInputAction: !_registering
           ? null
-          : identical(controller, _city)
+          : identical(controller, _name)
           ? TextInputAction.done
           : TextInputAction.next,
-      onFieldSubmitted: _registering && identical(controller, _city)
+      onFieldSubmitted: _registering && identical(controller, _name)
           ? (_) => _save()
           : null,
-      labelHorizontalPadding: registrationLayout || editingLayout ? 5 : null,
-      labelBottomPadding: registrationLayout || editingLayout ? 0 : null,
-      fitSingleLine: true,
+      labelHorizontalPadding: 5,
+      labelBottomPadding: 0,
+      fitSingleLine: !canWrap,
+      wrapText: canWrap,
       controller: controller,
       validator: validator,
       onChanged: onChanged,
     );
-    if (controller != _city) return field;
-    return Stack(
-      children: [
-        field,
-        Positioned(
-          bottom: 0,
-          right: 0,
-          child: IconButton(
-            tooltip: 'Bairro, estado e apelido',
-            onPressed: () =>
-                setState(() => _showAdditionalFields = !_showAdditionalFields),
-            icon: Icon(
-              _showAdditionalFields ? Icons.expand_less : Icons.expand_more,
-            ),
-          ),
-        ),
-      ],
-    );
   }
-
-  Widget _additionalFields() => Column(
-    children: [
-      _field('Bairro', Icons.location_on_outlined, _district),
-      _field('Estado', Icons.map_outlined, _state),
-      _field('Nome do endereço', Icons.label_outline, _name),
-    ],
-  );
 
   String? _cepError(String? value) =>
       (value ?? '').replaceAll(RegExp(r'\D'), '').length == 8
@@ -401,21 +355,14 @@ class _AddressFormState extends State<AddressForm> {
   @override
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= VH.desktopBreakpoint;
-    final registration = widget.onSkip != null && !desktop;
-    final editing =
-        widget.initial != null && widget.onDelete != null && !desktop;
+    final registration = widget.initial == null && !desktop;
+    final editing = widget.initial != null;
     final figmaEditing = widget.figmaEditLayout && editing;
     final saveLabel = widget.onSkip != null
         ? 'Continuar'
         : editing
         ? 'Salvar'
         : 'Salvar endereço';
-    final saveBackgroundColor = editing || _registering
-        ? VH.primary
-        : VH.secondary;
-    final saveForegroundColor = editing || _registering
-        ? Colors.white
-        : VetColors.calendarTextOnRose;
     final saveText = Text(
       _saving ? 'Salvando…' : saveLabel,
       maxLines: 1,
@@ -426,8 +373,8 @@ class _AddressFormState extends State<AddressForm> {
       style: _registering
           ? VH.continueButtonStyle
           : ElevatedButton.styleFrom(
-              backgroundColor: saveBackgroundColor,
-              foregroundColor: saveForegroundColor,
+              backgroundColor: VH.primary,
+              foregroundColor: Colors.white,
               padding: figmaEditing
                   ? const EdgeInsets.symmetric(horizontal: 5)
                   : null,
@@ -442,12 +389,12 @@ class _AddressFormState extends State<AddressForm> {
           ? FittedBox(fit: BoxFit.scaleDown, child: saveText)
           : saveText,
     );
-    final deleteButton = editing
+    final cancelButton = widget.onCancel != null
         ? SizedBox(
             width: 90,
             height: 34,
             child: OutlinedButton(
-              onPressed: _saving ? null : _delete,
+              onPressed: _saving ? null : widget.onCancel,
               style: OutlinedButton.styleFrom(
                 backgroundColor: VH.background,
                 foregroundColor: VH.foreground,
@@ -465,15 +412,15 @@ class _AddressFormState extends State<AddressForm> {
               child: figmaEditing
                   ? const FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text('Excluir'),
+                      child: Text('Cancelar'),
                     )
-                  : const Text('Excluir'),
+                  : const Text('Cancelar'),
             ),
           )
         : null;
 
     if (figmaEditing) {
-      return _figmaEditorContent(saveButton, deleteButton!);
+      return _figmaEditorContent(saveButton, cancelButton);
     }
 
     return Align(
@@ -489,13 +436,7 @@ class _AddressFormState extends State<AddressForm> {
                 constraints.maxHeight <
                     (desktop ? 570 : 793) + (textScale - 1).clamp(0, 3) * 150;
             final pinRegistrationActions =
-                constraints.maxHeight >= 190 &&
-                (compactRegistration ||
-                    (_registering &&
-                        constraints.maxHeight <
-                            (desktop ? 570 : 793) +
-                                (_validationAttempted ? 80 : 0) +
-                                (_status.isNotEmpty ? 40 : 0)));
+                _registering && constraints.maxHeight >= 190;
             final skipButton = TextButton(
               style: widget.skipButtonStyle,
               onPressed: _saving ? null : _skip,
@@ -516,10 +457,9 @@ class _AddressFormState extends State<AddressForm> {
             final pinPrimaryAction =
                 widget.pinSaveAction &&
                 !desktop &&
-                !registration &&
                 !editing &&
                 widget.onSkip == null &&
-                constraints.maxHeight < 680;
+                constraints.maxHeight >= 80;
             // Align halves its -1..1 range; this places the panel at x=49.
             final registrationPanelAlignment =
                 registration && constraints.maxWidth > 322
@@ -553,7 +493,7 @@ class _AddressFormState extends State<AddressForm> {
                   ),
                   SizedBox(
                     height: registration
-                        ? (compactRegistration ? 16 : 70)
+                        ? (compactRegistration ? 16 : 24)
                         : compactHeight
                         ? 12
                         : 16,
@@ -583,7 +523,7 @@ class _AddressFormState extends State<AddressForm> {
                               ? 8
                               : 10,
                         ),
-                        decoration: _registering
+                        decoration: registration || _registering
                             ? inset_shadow.BoxDecoration(
                                 color: Colors.white.withValues(alpha: .2),
                                 borderRadius: BorderRadius.circular(30),
@@ -658,7 +598,7 @@ class _AddressFormState extends State<AddressForm> {
                                         child: Padding(
                                           padding: EdgeInsets.fromLTRB(
                                             12,
-                                            _registering ? 0 : 28,
+                                            0,
                                             12,
                                             0,
                                           ),
@@ -673,9 +613,7 @@ class _AddressFormState extends State<AddressForm> {
                                     ),
                                   slot(
                                     _field(
-                                      _registering || editing
-                                          ? 'Logradouro'
-                                          : 'Endereço',
+                                      'Logradouro',
                                       Icons.home_outlined,
                                       _street,
                                       validator: _required,
@@ -684,7 +622,7 @@ class _AddressFormState extends State<AddressForm> {
                                   ),
                                   slot(
                                     _field(
-                                      _registering ? 'Número' : 'Numero',
+                                      'Número',
                                       Icons.numbers,
                                       _number,
                                       validator: _required,
@@ -708,8 +646,28 @@ class _AddressFormState extends State<AddressForm> {
                                     ),
                                     full: true,
                                   ),
-                                  if (_showAdditionalFields)
-                                    slot(_additionalFields(), full: true),
+                                  slot(
+                                    _field(
+                                      'Bairro',
+                                      Icons.location_on_outlined,
+                                      _district,
+                                    ),
+                                  ),
+                                  slot(
+                                    _field(
+                                      'Estado',
+                                      Icons.map_outlined,
+                                      _state,
+                                    ),
+                                  ),
+                                  slot(
+                                    _field(
+                                      'Nome do endereço',
+                                      Icons.label_outline,
+                                      _name,
+                                    ),
+                                    full: true,
+                                  ),
                                 ],
                               );
                             },
@@ -724,7 +682,7 @@ class _AddressFormState extends State<AddressForm> {
                   ],
                   if (!pinPrimaryAction && !_registering) ...[
                     SizedBox(height: compactHeight ? 12 : 16),
-                    editing
+                    cancelButton != null
                         ? Center(
                             child: SizedBox(
                               width: 259,
@@ -733,7 +691,7 @@ class _AddressFormState extends State<AddressForm> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  deleteButton!,
+                                  cancelButton,
                                   SizedBox(
                                     width: 90,
                                     height: 34,
@@ -743,7 +701,13 @@ class _AddressFormState extends State<AddressForm> {
                               ),
                             ),
                           )
-                        : SizedBox(height: 48, child: saveButton),
+                        : Center(
+                            child: SizedBox(
+                              width: 181,
+                              height: 54,
+                              child: saveButton,
+                            ),
+                          ),
                   ],
                 ],
               ),
@@ -773,29 +737,27 @@ class _AddressFormState extends State<AddressForm> {
                   Padding(
                     key: const ValueKey('address-form-pinned-save-footer'),
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: saveButton,
+                    child: Center(
+                      child: SizedBox(
+                        width:
+                            181 + (textScale - 1).clamp(0, 3).toDouble() * 80,
+                        height: 48,
+                        child: saveButton,
+                      ),
                     ),
                   ),
                 ],
               );
             }
 
-            return _registering ||
-                    !desktop ||
-                    constraints.maxHeight < 700 ||
-                    MediaQuery.viewInsetsOf(context).bottom > 0
-                ? SingleChildScrollView(child: content)
-                : Align(alignment: Alignment.topCenter, child: content);
+            return SingleChildScrollView(child: content);
           },
         ),
       ),
     );
   }
 
-  Widget _figmaEditorContent(ElevatedButton saveButton, Widget deleteButton) {
+  Widget _figmaEditorContent(ElevatedButton saveButton, Widget? cancelButton) {
     Widget field(
       String label,
       IconData icon,
@@ -862,7 +824,7 @@ class _AddressFormState extends State<AddressForm> {
               validator: _required,
               minHeight: 93,
             ),
-            field('Numero', Icons.numbers, _number, validator: _required),
+            field('Número', Icons.numbers, _number, validator: _required),
             field('Complemento', Icons.home_outlined, _complement),
             field(
               'Cidade',
@@ -870,18 +832,21 @@ class _AddressFormState extends State<AddressForm> {
               _city,
               validator: _required,
             ),
-            if (_showAdditionalFields) _additionalFields(),
+            field('Bairro', Icons.location_on_outlined, _district),
+            field('Estado', Icons.map_outlined, _state),
+            field('Nome do endereço', Icons.label_outline, _name),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               runSpacing: 8,
               children: [
-                FigmaActionTarget(
-                  key: const ValueKey('address-delete-target'),
-                  width: 90,
-                  label: 'Excluir endereço',
-                  onPressed: _saving ? null : _delete,
-                  child: deleteButton,
-                ),
+                if (cancelButton != null)
+                  FigmaActionTarget(
+                    key: const ValueKey('address-cancel-target'),
+                    width: 90,
+                    label: 'Cancelar edição do endereço',
+                    onPressed: _saving ? null : widget.onCancel,
+                    child: cancelButton,
+                  ),
                 FigmaActionTarget(
                   key: const ValueKey('address-save-target'),
                   width: 90,

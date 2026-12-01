@@ -577,6 +577,7 @@ class _VHFieldState extends State<VHField> {
     TextEditingController c,
     FocusNode focus, {
     double? width,
+    VoidCallback? onAutocompleteSubmitted,
   }) => TextFormField(
     groupId: widget.choices == null ? EditableText : this,
     controller: c,
@@ -587,7 +588,9 @@ class _VHFieldState extends State<VHField> {
         ? _textScrollController ??= ScrollController()
         : null,
     textInputAction: widget.textInputAction,
-    onFieldSubmitted: widget.onFieldSubmitted,
+    onFieldSubmitted: onAutocompleteSubmitted == null
+        ? widget.onFieldSubmitted
+        : (_) => onAutocompleteSubmitted(),
     autovalidateMode: widget.choices == null
         ? null
         : AutovalidateMode.onUserInteraction,
@@ -753,6 +756,85 @@ class _VHFieldState extends State<VHField> {
       ),
     ),
   );
+  Widget _autocomplete(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final view = View.of(context);
+    // Scaffold e Dialog consomem o inset ao dimensionar o formulário.
+    // O overlay usa a janela inteira e precisa conhecer a área do teclado.
+    final keyboardHeight = view.viewInsets.bottom / view.devicePixelRatio;
+    return MediaQuery(
+      data: keyboardHeight > media.viewInsets.bottom
+          ? media.copyWith(
+              viewInsets: media.viewInsets.copyWith(bottom: keyboardHeight),
+            )
+          : media,
+      child: RawAutocomplete<String>(
+        textEditingController: controller,
+        focusNode: _focus,
+        optionsViewOpenDirection: OptionsViewOpenDirection.mostSpace,
+        optionsBuilder: (value) =>
+            matchingSuggestions(widget.suggestions, value.text),
+        onSelected: (value) => widget.onChanged?.call(value),
+        fieldViewBuilder: (context, c, f, submit) => MediaQuery(
+          data: media,
+          child: LayoutBuilder(
+            builder: (context, constraints) => input(
+              c,
+              f,
+              width: constraints.maxWidth,
+              onAutocompleteSubmitted: submit,
+            ),
+          ),
+        ),
+        optionsViewBuilder: (context, choose, options) => Material(
+          key: const ValueKey('field-suggestions'),
+          elevation: 3,
+          color: VH.background,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: VH.secondary),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 192),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (index, option) in options.indexed)
+                    Builder(
+                      builder: (context) {
+                        final highlighted =
+                            AutocompleteHighlightedOption.of(context) == index;
+                        if (highlighted) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (context.mounted) {
+                              Scrollable.ensureVisible(context, alignment: .5);
+                            }
+                          });
+                        }
+                        return ListTile(
+                          selected: highlighted,
+                          selectedTileColor: VH.secondary.withValues(
+                            alpha: .24,
+                          ),
+                          textColor: VH.foreground,
+                          selectedColor: VH.foreground,
+                          title: Text(option),
+                          onTap: () => choose(option),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final choices = widget.choices ?? const <String>[];
@@ -766,50 +848,14 @@ class _VHFieldState extends State<VHField> {
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: _handleChoiceKeyEvent,
-      child: widget.fitSingleLine
+      child: widget.suggestions.isNotEmpty
+          ? _autocomplete(context)
+          : widget.fitSingleLine
           ? LayoutBuilder(
               builder: (context, constraints) =>
                   input(controller, _focus, width: constraints.maxWidth),
             )
-          : widget.suggestions.isEmpty
-          ? input(controller, _focus)
-          : RawAutocomplete<String>(
-              textEditingController: controller,
-              focusNode: _focus,
-              optionsBuilder: (value) => value.text.isEmpty
-                  ? const Iterable<String>.empty()
-                  : widget.suggestions.where(
-                      (s) => normalizedText(
-                        s,
-                      ).contains(normalizedText(value.text)),
-                    ),
-              onSelected: (value) => widget.onChanged?.call(value),
-              fieldViewBuilder: (context, c, f, submit) => input(c, f),
-              optionsViewBuilder: (context, choose, options) => Align(
-                alignment: Alignment.topLeft,
-                child: Material(
-                  elevation: 3,
-                  color: VH.background,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 280,
-                      maxHeight: 180,
-                    ),
-                    child: ListView(
-                      shrinkWrap: true,
-                      padding: EdgeInsets.zero,
-                      children: [
-                        for (final option in options)
-                          ListTile(
-                            title: Text(option),
-                            onTap: () => choose(option),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          : input(controller, _focus),
     );
     final accessibleField = hasChoices
         ? ValueListenableBuilder<String?>(

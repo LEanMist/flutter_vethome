@@ -64,7 +64,7 @@ void main() {
       ),
     );
     expect(find.text('Nenhuma conversa disponível.'), findsOneWidget);
-    expect(find.textContaining('Demonstração local'), findsOneWidget);
+    expect(find.textContaining('Demonstração local'), findsNothing);
   });
 
   testWidgets('conversas com o mesmo nome mantêm mensagens separadas', (
@@ -116,7 +116,7 @@ void main() {
       const MaterialApp(home: Scaffold(body: GabrielaMessagesTab())),
     );
     expect(find.text('Chat'), findsOneWidget);
-    expect(find.textContaining('Demonstração'), findsOneWidget);
+    expect(find.textContaining('Demonstração'), findsNothing);
 
     final contact = find.text('Rambo');
     await tester.scrollUntilVisible(contact, 100);

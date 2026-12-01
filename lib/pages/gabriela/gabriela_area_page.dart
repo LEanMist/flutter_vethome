@@ -9,7 +9,6 @@ import '../../data/gabriela_profile_repository.dart';
 import '../../theme.dart';
 import '../../theme/vet_colors.dart';
 import '../../widgets.dart' show VHHeader;
-import '../../widgets/auth/demo_mode_notice.dart';
 import '../../widgets/pets/pets_theme.dart';
 import '../../widgets/vet/gabriela_bottom_nav.dart';
 import '../../widgets/vet/vet_centered_dialog.dart';
@@ -56,15 +55,6 @@ class _GabrielaAreaPageState extends State<GabrielaAreaPage> {
                 Expanded(
                   child: IndexedStack(index: _selectedIndex, children: pages),
                 ),
-                if (AuthScope.maybeOf(context)?.isDemo == true)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
-                    child: DemoModeNotice(
-                      compact: true,
-                      multiline: true,
-                      message: 'Demonstração · permissões simuladas',
-                    ),
-                  ),
                 GabrielaBottomNav(
                   selectedIndex: _selectedIndex,
                   onSelected: (index) => setState(() => _selectedIndex = index),

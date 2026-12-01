@@ -8,10 +8,6 @@ import '../widgets/address_form.dart';
 import '../widgets/figma_action_target.dart';
 import '../widgets/pets/pets_theme.dart';
 import '../widgets/vet/vet_header.dart';
-import '../widgets/vet/vet_bottom_nav.dart';
-import '../core/utils/vet_nav.dart';
-
-enum _AddressDeleteFailure { clearing, blocked, unknown }
 
 class AddressesPage extends StatefulWidget {
   const AddressesPage({super.key});
@@ -65,12 +61,6 @@ class _AddressesPageState extends State<AddressesPage> {
     setState(() {});
     if (saved == false) {
       _showSaveFailure();
-    } else if (saved == _AddressDeleteFailure.clearing) {
-      _showDeleteBlocked(clearing: true);
-    } else if (saved == _AddressDeleteFailure.blocked) {
-      _showDeleteBlocked(clearing: false);
-    } else if (saved == _AddressDeleteFailure.unknown) {
-      _showDeleteFailure();
     }
   }
 
@@ -456,13 +446,10 @@ class AddressEditorPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 900;
     final compactEditor = address != null && !desktop;
-    final mobileNavigationHeight = (50 - MediaQuery.paddingOf(context).bottom)
-        .clamp(0.0, 50.0)
-        .toDouble();
     final form = AddressForm(
       figmaEditLayout: compactEditor,
       pinSaveAction: address == null && !desktop,
-      title: address == null ? 'Novo endereço' : 'Editar endereço',
+      title: address == null ? 'Endereço' : 'Editar endereço',
       initial: address,
       saveErrorMessage: (error) {
         if (error is PersistenceClearingException) {
@@ -481,43 +468,7 @@ class AddressEditorPage extends StatelessWidget {
         final saved = await VetRepository.flush();
         if (context.mounted) Navigator.pop(context, saved);
       },
-      onDelete: (value) async {
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Excluir endereço?'),
-            content: Text(value.summary),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Excluir'),
-              ),
-            ],
-          ),
-        );
-        if (confirmed != true || !context.mounted) return;
-        try {
-          VetRepository.removeAddress(value.id);
-          final saved = await VetRepository.flush();
-          if (context.mounted) Navigator.pop(context, saved ? null : false);
-        } on PersistenceClearingException {
-          if (context.mounted) {
-            Navigator.pop(context, _AddressDeleteFailure.clearing);
-          }
-        } on PersistenceBlockedException {
-          if (context.mounted) {
-            Navigator.pop(context, _AddressDeleteFailure.blocked);
-          }
-        } catch (_) {
-          if (context.mounted) {
-            Navigator.pop(context, _AddressDeleteFailure.unknown);
-          }
-        }
-      },
+      onCancel: address == null ? null : () => Navigator.pop(context),
     );
 
     if (modal && compactEditor) {
@@ -542,46 +493,22 @@ class AddressEditorPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: VetColors.pink,
-      appBar: compactEditor ? null : AppBar(backgroundColor: VetColors.pink),
-      bottomNavigationBar: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 88),
-        child: VetBottomNav(
-          key: const ValueKey('address-editor-bottom-navigation'),
-          selectedIndex: 4,
-          compact: !desktop,
-          onSelected: (index) async {
-            final canLeave = await vetConfirmLeavingForm(
-              context,
-              title: 'Sair da edição?',
-              message:
-                  'Se você ainda não salvou, as alterações deste formulário '
-                  'serão descartadas ao trocar de tela.',
-            );
-            if (!canLeave || !context.mounted) return;
-            vetNavigate(context, index, selected: 4, isTabRoot: false);
-          },
-        ),
-      ),
-      body: Padding(
-        padding: EdgeInsets.only(
-          top: compactEditor ? mobileNavigationHeight : 0,
-        ),
-        child: SafeArea(
-          child: compactEditor
-              ? LayoutBuilder(
-                  builder: (context, constraints) => SingleChildScrollView(
-                    key: const ValueKey('address-editor-viewport'),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minWidth: constraints.maxWidth,
-                        minHeight: constraints.maxHeight,
-                      ),
-                      child: Center(child: _editorPanel(form)),
+      appBar: AppBar(backgroundColor: VetColors.pink),
+      body: SafeArea(
+        child: compactEditor
+            ? LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  key: const ValueKey('address-editor-viewport'),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: constraints.maxWidth,
+                      minHeight: constraints.maxHeight,
                     ),
+                    child: Center(child: _editorPanel(form)),
                   ),
-                )
-              : form,
-        ),
+                ),
+              )
+            : form,
       ),
     );
   }

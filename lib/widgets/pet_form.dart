@@ -899,7 +899,7 @@ class _PetFormState extends State<PetForm> {
       onChanged: (value) {
         if (value == _previousSpecies) return;
         _previousSpecies = value;
-        setState(breed.clear);
+        setState(() {});
       },
     );
     final figmaSexField = figmaEdit || figmaRegistration;

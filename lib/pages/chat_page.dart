@@ -5,10 +5,8 @@ import '../theme.dart';
 import '../theme/vet_colors.dart';
 import '../widgets.dart';
 import '../widgets/chat_bubble.dart';
+import '../widgets/chat_composer.dart';
 
-const String _chatLocalityNotice =
-    'Conversa de demonstração local. As mensagens digitadas aparecem somente '
-    'nesta sessão e não são enviadas à veterinária.';
 const String _chatVeterinarianName = VetRepository.contactVeterinarianName;
 
 class ChatScreen extends StatefulWidget {
@@ -65,17 +63,12 @@ class _ChatScreenState extends State<ChatScreen> {
         const VHHeader('Chat'),
         Padding(
           padding: MediaQuery.sizeOf(context).width < VH.desktopBreakpoint
-              ? const EdgeInsets.fromLTRB(12, 0, 12, 16)
+              ? const EdgeInsets.fromLTRB(12, 22, 12, 16)
               : const EdgeInsets.all(16),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final conversation = _conversation(context);
-              final conversationWithNotice = Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [_localityNotice(), conversation],
-              );
               if (constraints.maxWidth < VH.desktopBreakpoint) {
-                return conversationWithNotice;
+                return _conversation(context);
               }
               return Row(
                 key: const ValueKey('chat-desktop-layout'),
@@ -83,7 +76,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 children: [
                   SizedBox(width: 300, child: _vetCard(context)),
                   const SizedBox(width: 28),
-                  Expanded(child: conversationWithNotice),
+                  Expanded(child: _conversation(context)),
                 ],
               );
             },
@@ -238,37 +231,6 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _localityNotice() => Semantics(
-    container: true,
-    label: _chatLocalityNotice,
-    child: ExcludeSemantics(
-      child: Container(
-        key: const ValueKey('chat-locality-notice'),
-        width: double.infinity,
-        constraints: const BoxConstraints(minHeight: 20),
-        margin: const EdgeInsets.only(bottom: 2),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.info_outline, size: 14, color: VetColors.brown),
-            SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                'Demonstração local: mensagens não são enviadas à veterinária.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 10,
-                  height: 1,
-                  color: VetColors.brown,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-
   double _composerHeight(BuildContext context) {
     final extraText = (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(
       0.0,
@@ -277,124 +239,9 @@ class _ChatScreenState extends State<ChatScreen> {
     return 80 + extraText * 1.5;
   }
 
-  Widget _composer(BuildContext context) {
-    final height = _composerHeight(context);
-    final fieldHeight = height - 33;
-    final fieldRadius = BorderRadius.circular(100);
-    const fieldText = TextStyle(
-      fontFamily: VH.headingFontFamily,
-      fontSize: 15,
-      height: 1.2,
-    );
-    final lineHeight = MediaQuery.textScalerOf(context).scale(15) * 1.2;
-    return SizedBox(
-      key: const ValueKey('chat-composer'),
-      height: height,
-      child: ColoredBox(
-        color: VetColors.chatComposerBackground,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-          child: Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: fieldHeight,
-                  decoration: BoxDecoration(
-                    borderRadius: fieldRadius,
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x40000000),
-                        offset: Offset(2, 2),
-                        blurRadius: 2,
-                      ),
-                    ],
-                    gradient: LinearGradient(
-                      colors: [
-                        Color.alphaBlend(
-                          VH.background.withValues(alpha: .5),
-                          VetColors.chatComposerBackground,
-                        ),
-                        Color.alphaBlend(
-                          VH.secondary.withValues(alpha: .375),
-                          VetColors.chatComposerBackground,
-                        ),
-                      ],
-                      stops: const [.25, 1],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      transform: GradientRotation(-0.1781671607501732),
-                    ),
-                  ),
-                  child: TextField(
-                    controller: ctrl,
-                    onSubmitted: (_) => enviar(),
-                    style: fieldText,
-                    textAlign: TextAlign.center,
-                    textAlignVertical: TextAlignVertical.center,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: false,
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: (fieldHeight - lineHeight) / 2,
-                      ),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: fieldRadius,
-                        borderSide: const BorderSide(
-                          color: VetColors.brown,
-                          width: 2,
-                        ),
-                      ),
-                      hintText: 'Mensagem',
-                      hintStyle: fieldText.copyWith(
-                        color: VetColors.brownOnRose,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 19),
-              SizedBox(
-                width: 50,
-                height: 50,
-                child: IconButton(
-                  tooltip: 'Enviar mensagem',
-                  onPressed: enviar,
-                  iconSize: 50,
-                  style:
-                      IconButton.styleFrom(
-                        foregroundColor: VetColors.brownSecondary,
-                        fixedSize: const Size.square(50),
-                        padding: EdgeInsets.zero,
-                        shape: const CircleBorder(),
-                      ).copyWith(
-                        side: WidgetStateProperty.resolveWith(
-                          (states) => states.contains(WidgetState.focused)
-                              ? const BorderSide(color: Colors.white, width: 2)
-                              : BorderSide.none,
-                        ),
-                      ),
-                  icon: OverflowBox(
-                    // O quadro de 54 px inclui a sombra além do círculo de 50 px.
-                    alignment: Alignment.topLeft,
-                    minWidth: 54,
-                    maxWidth: 54,
-                    minHeight: 54,
-                    maxHeight: 54,
-                    child: Image.asset(
-                      'assets/imagens/figma/chat-send-button.png',
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _composer(BuildContext context) => SizedBox(
+    key: const ValueKey('chat-composer'),
+    height: _composerHeight(context),
+    child: ChatComposer(controller: ctrl, onSend: enviar),
+  );
 }

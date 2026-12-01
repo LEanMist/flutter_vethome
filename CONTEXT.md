@@ -1,5 +1,69 @@
 # VetHome — contexto para continuar o projeto
 
+## Revisão 3.0 da interface (01/12/2026)
+
+- A revisão parte de `134784053303404456ce7668b77cd643c41e907d` na pasta
+  original da branch `liminha`. As 14 páginas do PDF 3.0 e os frames
+  Cliente e Gabriela em **Telas para IA** orientam as alterações.
+- As telas principais de Login, Novo Agendamento, Agenda da Gabriela e
+  chats deixam de apresentar os avisos repetidos. **Contas da demonstração**
+  explica o armazenamento local, a duração da sessão de chat veterinário
+  e a ausência de transmissão ao servidor. A orientação sobre dados
+  fictícios permanece no cadastro pessoal, onde o usuário preenche
+  dados sensíveis. Os avisos de erro e as etiquetas de registros
+  explicitamente fictícios continuam identificáveis.
+- Serviços e Convênio compartilham o cabeçalho da espécie e o desenho das
+  faixas interativas móveis. Antes, as faixas já eram Flutter. As
+  coordenadas negativas, os rótulos de altura fixa e as setas esticadas
+  geravam a aparência de recorte. O layout usa alinhamento em linha,
+  contornos pintados separadamente e setas em Flutter. Os pictogramas e
+  os SVGs individuais de seleção foram preservados.
+- Escolha seu Pet compartilha as silhuetas da listagem de Pets. O avatar
+  do modal utiliza o ícone da espécie mesmo quando o pet possui foto
+  cadastrada. Cadastro Pet funciona como rota independente nos dois
+  fluxos e usa o retorno do sistema.
+- O selo compartilhado das agendas utiliza o rosa a 50% observado no
+  Figma. Os contadores veterinários ficam próximos da borda superior dos
+  cartões, com rótulo semântico integral para contagens acima de 99.
+  Os chats compartilham o balão e o compositor com campo e botão Flutter.
+  O balão recebido na área veterinária usa rosa mais escuro para dar
+  contraste ao texto branco. A imagem do botão inteiro saiu dos chats.
+- Cadastro e edição de endereço usam campos reais em coluna, com
+  rolagem e ações ajustadas à área visível. Bairro, UF e apelido ficam
+  diretamente acessíveis. Cancelar fecha a edição e a exclusão continua
+  disponível na lista, com confirmação. CEP, IDs e formato de
+  persistência foram preservados.
+- O campo Raça dos dois formulários usa um catálogo local curado de
+  nomes comuns, separado por espécie, sem fonte de dados externa em
+  execução. A busca aceita trechos e acentos, prioriza prefixos e oferece
+  **Sem raça definida (SRD)**. A troca de espécie preserva o texto
+  digitado e atualiza o catálogo. Valores personalizados continuam válidos.
+- A interface e os dados continuam locais. As pendências de integração
+  permanecem nos [contratos](docs/integration_contracts_pending.md).
+
+### Validação da revisão 3.0
+
+- Flutter 3.50.1 com Dart 3.14.0. O lockfile foi resolvido com o cache local
+  e permaneceu idêntico ao da base. A análise estática registrou zero
+  erros, zero avisos e 215 diagnósticos informativos.
+- A suíte local passou com 765 testes aprovados e cinco ignorados. As
+  regressões incluem campos de endereço acessíveis com teclado, seleção
+  de raça em 390 × 500 com teclado simulado, contador veterinário com
+  nomes extensos e modal com pets com e sem foto. A matriz da agenda
+  manteve os oito tamanhos e escalas de texto de 100%, 150% e 200%.
+- Os builds Web normal e demonstrativo passaram com os recursos locais.
+- O navegador foi verificado com conta fictícia em 390 × 844 CSS px.
+  O APK Android normal e demonstrativo pararam no download do Gradle
+  por falha de resolução de `services.gradle.org`. O ADB não iniciou.
+  O build Windows exige a cadeia de C++ do Visual Studio, ausente neste
+  ambiente. A conferência no celular continua pendente.
+- O Git na pasta original estava somente para leitura neste ambiente.
+  O commit foi preparado na `liminha` de
+  `C:\workspace\vethome-rev3-publicacao`, com os mesmos arquivos
+  validados na pasta original. A publicação foi bloqueada por DNS no
+  Git local e por erro 403 na integração. O HEAD remoto confirmado
+  continuava em `1347840`, sem execução da revisão 3.0 no Actions.
+
 ## Revisão 2.0 da interface (30/11/2026)
 
 - Base: `liminha` em `b3e54a1`. A revisão consultou as 15 páginas de

@@ -111,7 +111,7 @@ void main() {
 
   group('persistência dos demais cenários', () {
     setUp(() => VetRepository.initialize(storage: storage));
-    testWidgets('aviso aparece antes da confirmação e é legível pelo leitor', (
+    testWidgets('confirmação permanece disponível sem o aviso recorrente', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -131,29 +131,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      const notice =
-          'Demonstração local: esta consulta é salva apenas neste dispositivo '
-          'e não é enviada à veterinária.';
-      final semantics = tester.widget<Semantics>(
+      expect(
         find.byKey(const ValueKey('appointment-locality-notice')),
+        findsNothing,
       );
-      expect(semantics.properties.label, notice);
-      expect(semantics.container, isTrue);
-      expect(find.text(notice), findsOneWidget);
-      final button = find.byKey(const ValueKey('appointment-booking-save'));
       expect(
-        tester.getTopLeft(find.text(notice)).dy,
-        lessThan(tester.getTopLeft(button).dy),
+        find.byKey(const ValueKey('appointment-booking-save')),
+        findsOneWidget,
       );
-
-      final handle = tester.ensureSemantics();
-      expect(
-        tester.getSemantics(
-          find.byKey(const ValueKey('appointment-locality-notice')),
-        ),
-        matchesSemantics(label: notice),
-      );
-      handle.dispose();
       expect(tester.takeException(), isNull);
     });
 
@@ -189,13 +174,9 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final notice = find.byKey(
-            const ValueKey('appointment-locality-notice'),
-          );
-          expect(notice, findsOneWidget);
           expect(
-            tester.widget<Semantics>(notice).properties.label,
-            contains('não é enviada à veterinária'),
+            find.byKey(const ValueKey('appointment-locality-notice')),
+            findsNothing,
           );
           await tester.tap(
             find.byKey(const ValueKey('appointment-booking-save')),
@@ -245,21 +226,11 @@ void main() {
         ),
       );
 
-      const notice =
-          'Demonstração local: esta consulta é salva apenas neste dispositivo '
-          'e não é enviada à veterinária.';
-      final noticeFinder = find.byKey(
-        const ValueKey('appointment-locality-notice'),
-      );
-      expect(noticeFinder, findsOneWidget);
-      expect(find.text(notice), findsOneWidget);
-      expect(tester.widget<Semantics>(noticeFinder).properties.label, notice);
-
-      final confirm = find.byKey(const ValueKey('appointment-booking-save'));
       expect(
-        tester.getTopLeft(noticeFinder).dy,
-        lessThan(tester.getTopLeft(confirm).dy),
+        find.byKey(const ValueKey('appointment-locality-notice')),
+        findsNothing,
       );
+      final confirm = find.byKey(const ValueKey('appointment-booking-save'));
       await tester.ensureVisible(confirm);
       await tester.tap(confirm);
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));

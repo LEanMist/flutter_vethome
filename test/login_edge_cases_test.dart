@@ -99,16 +99,12 @@ void main() {
     }
   });
 
-  testWidgets('Login com rota anterior em 240 px separa a seta do aviso', (
+  testWidgets('Login com rota anterior em 240 px mantém o retorno', (
     tester,
   ) async {
     await openLogin(tester, const Size(240, 600), withPreviousRoute: true);
     final back = find.byTooltip('Voltar');
-    final notice = find.byType(DemoModeNotice);
-    expect(
-      tester.getRect(back).right,
-      lessThanOrEqualTo(tester.getRect(notice).left),
-    );
+    expect(find.byType(DemoModeNotice), findsNothing);
     expect(back.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tapAt(tester.getCenter(back));
@@ -191,9 +187,8 @@ void main() {
       final button = tester.getRect(submit);
       expect(button.bottom, lessThanOrEqualTo(viewport.height - keyboard));
       expect(submit.hitTestable(), findsOneWidget);
-      final notice = tester.getRect(find.byType(DemoModeNotice));
-      final logo = tester.getRect(find.bySemanticsLabel('VetHome'));
-      expect(notice.bottom, lessThanOrEqualTo(logo.top));
+      expect(find.byType(DemoModeNotice), findsNothing);
+      expect(find.bySemanticsLabel('VetHome'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       await tester.tap(submit);

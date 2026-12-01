@@ -20,13 +20,21 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: demoLogin()));
     await tester.pumpAndSettle();
 
-    expect(find.byType(DemoModeNotice), findsOneWidget);
-    expect(find.textContaining('dados fictícios'), findsOneWidget);
+    expect(find.byType(DemoModeNotice), findsNothing);
+    final accounts = find.text('Contas da demonstração');
+    await tester.ensureVisible(accounts);
+    await tester.tap(accounts);
+    await tester.pumpAndSettle();
     expect(
-      tester.getSemantics(find.byType(DemoModeNotice)).label.toLowerCase(),
-      contains('não há contas individuais'),
+      find.textContaining('Não há contas individuais', findRichText: true),
+      findsOneWidget,
     );
-    expect(tester.takeException(), isNull);
+    expect(
+      find.textContaining('não são enviadas a um servidor', findRichText: true),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Fechar'));
+    await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Esqueceu sua senha?'));
     await tester.tap(find.text('Esqueceu sua senha?'));

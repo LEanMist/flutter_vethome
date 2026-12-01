@@ -187,7 +187,7 @@ void main() {
     await _loginAs(tester, DemoAuthentication.veterinarianEmail);
     expect(_routeOf(tester, _vet), '/gabriela');
     expect(find.text('Gabriela de teste'), findsOneWidget);
-    expect(find.text('Demonstração · permissões simuladas'), findsOneWidget);
+    expect(find.text('Demonstração · permissões simuladas'), findsNothing);
 
     _navigator(tester).pushReplacementNamed('/pets');
     await tester.pumpAndSettle();

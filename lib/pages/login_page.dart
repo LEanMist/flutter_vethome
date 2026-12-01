@@ -166,7 +166,11 @@ class _LoginPageState extends State<LoginPage> {
       scrollable: true,
       title: const Text('Contas da demonstração'),
       content: const SelectableText(
-        'As permissões são simuladas. Use apenas dados fictícios.\n\n'
+        'Não há contas individuais. As permissões são simuladas. '
+        'Use apenas dados fictícios. '
+        'Os dados ficam neste dispositivo. Mensagens e consultas não são '
+        'enviadas a um servidor. As conversas da área veterinária duram '
+        'somente durante a sessão.\n\n'
         'Cliente\n${DemoAuthentication.clientEmail}\n\n'
         'Veterinária\n${DemoAuthentication.veterinarianEmail}\n\n'
         'Senha fictícia para ambas\n${DemoAuthentication.demoPassword}',
@@ -343,18 +347,14 @@ class _LoginPageState extends State<LoginPage> {
                               child: SizedBox(
                                 width: 303 * s,
                                 child:
-                                    !demoMode && session?.authentication != null
+                                    demoMode || session?.authentication != null
                                     ? null
                                     : DemoModeNotice(
                                         compact: true,
                                         multiline:
                                             stackActions || reserveBackSpace,
-                                        message: demoMode
-                                            ? 'Demonstração · use dados fictícios'
-                                            : 'Acesso indisponível nesta versão',
-                                        semanticLabel: demoMode
-                                            ? 'Modo demonstração. Não há contas individuais. As permissões são simuladas. Use apenas dados fictícios.'
-                                            : null,
+                                        message:
+                                            'Acesso indisponível nesta versão',
                                       ),
                               ),
                             ),

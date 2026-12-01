@@ -7,6 +7,7 @@ import '../../models/vet_models.dart';
 import '../../theme/vet_colors.dart';
 import '../../widgets/pets/pets_theme.dart';
 import '../../widgets/chat_bubble.dart';
+import '../../widgets/chat_composer.dart';
 
 class GabrielaMessagesTab extends StatefulWidget {
   const GabrielaMessagesTab({
@@ -165,42 +166,18 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
           Expanded(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 10 * s),
-              child: Column(
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'Chat',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontFamily: PetsTheme.fontComfortaa,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 30 * s,
-                      ),
-                    ),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Chat',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontFamily: PetsTheme.fontComfortaa,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 30 * s,
                   ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: VetColors.pink,
-                      borderRadius: BorderRadius.circular(10 * s),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      child: Text(
-                        'Demonstração local · só nesta sessão',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11 * s,
-                          color: VetColors.brown,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -223,6 +200,9 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
         final contact = contacts[index];
         final unread = contact.demoUnread;
         final messages = _messagesFor(contact);
+        final badgeSize = MediaQuery.textScalerOf(
+          context,
+        ).scale(28 * s).clamp(28 * s, 45 * s).toDouble();
         final radius = BorderRadius.circular(32 * s);
         return DecoratedBox(
           decoration: inset.BoxDecoration(
@@ -277,24 +257,32 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
                       ),
                     ),
                   ),
-                  if (unread != null)
-                    Align(
-                      alignment: Alignment.topRight,
-                      child: Container(
-                        constraints: BoxConstraints(minWidth: 28 * s),
-                        padding: EdgeInsets.all(5 * s),
-                        decoration: const BoxDecoration(
-                          color: VetColors.pink,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '$unread',
-                          semanticsLabel: '$unread não lidas no exemplo',
-                          style: TextStyle(
-                            color: VetColors.brown,
-                            fontFamily: _contactFont,
-                            fontSize: 12 * s,
+                  if (unread != null && unread > 0)
+                    Padding(
+                      padding: EdgeInsets.only(left: 6 * s, right: 2 * s),
+                      child: Transform.translate(
+                        offset: Offset(0, -14 * s),
+                        child: Container(
+                          key: ValueKey('chat-unread-${contact.id}'),
+                          width: badgeSize,
+                          height: badgeSize,
+                          padding: EdgeInsets.all(2 * s),
+                          decoration: const BoxDecoration(
+                            color: VetColors.pink,
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              unread > 99 ? '99+' : '$unread',
+                              semanticsLabel: '$unread não lidas no exemplo',
+                              style: TextStyle(
+                                color: VetColors.brown,
+                                fontFamily: _contactFont,
+                                fontSize: 12 * s,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -356,6 +344,7 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
                               ChatBubble(
                                 text: message.text,
                                 outgoing: !received,
+                                lightIncoming: true,
                               ),
                               const SizedBox(height: 2),
                               const Icon(
@@ -371,73 +360,11 @@ class _GabrielaMessagesTabState extends State<GabrielaMessagesTab> {
                   },
                 ),
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(17 * s, 8 * s, 17 * s, 10 * s),
-          child: Row(
-            children: [
-              Expanded(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28 * s),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        VetColors.pink,
-                        VetColors.rose.withValues(alpha: .36),
-                      ],
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x33000000),
-                        offset: Offset(2, 2),
-                        blurRadius: 2,
-                      ),
-                    ],
-                  ),
-                  child: TextField(
-                    controller: _composer,
-                    textAlign: TextAlign.center,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _send(),
-                    style: TextStyle(
-                      fontFamily: _contactFont,
-                      fontSize: 15 * s,
-                      color: VetColors.brown,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Mensagem',
-                      hintStyle: const TextStyle(color: VetColors.brown),
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 16 * s,
-                        vertical: 12 * s,
-                      ),
-                      border: const OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(28)),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: 12 * s),
-              IconButton.filled(
-                tooltip: 'Enviar mensagem',
-                onPressed: _send,
-                style: IconButton.styleFrom(
-                  minimumSize: Size.square(48 * s),
-                  backgroundColor: VetColors.brown,
-                  foregroundColor: Colors.white,
-                ),
-                padding: EdgeInsets.zero,
-                icon: Image.asset(
-                  'assets/imagens/figma/chat-send-button.png',
-                  width: 50 * s,
-                  height: 50 * s,
-                ),
-              ),
-            ],
-          ),
+        ChatComposer(
+          controller: _composer,
+          onSend: _send,
+          padding: EdgeInsets.fromLTRB(17 * s, 10 * s, 17 * s, 12 * s),
+          gap: 14 * s,
         ),
       ],
     );

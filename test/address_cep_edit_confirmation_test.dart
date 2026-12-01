@@ -46,7 +46,7 @@ void main() {
               title: 'Endereço',
               initial: existing,
               cepService: _MissingCepService(),
-              onDelete: (_) {},
+              onCancel: () {},
               onSaved: (address) => saved = address,
             ),
           ),
@@ -129,8 +129,8 @@ void main() {
       );
 
       for (final entry in const {
-        'Endereço': 'Rua digitada manualmente',
-        'Numero': '42',
+        'Logradouro': 'Rua digitada manualmente',
+        'Número': '42',
         'Cidade': 'Cidade digitada manualmente',
       }.entries) {
         await tester.ensureVisible(field(entry.key));

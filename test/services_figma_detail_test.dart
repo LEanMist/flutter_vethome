@@ -80,26 +80,26 @@ void main() {
       (
         'Exames',
         Rect.fromLTWH(0, 190, 263, 59),
-        Rect.fromLTWH(15, 209, 30, 30),
-        Rect.fromLTWH(220.45, 215.996, 19.698, 11.124),
+        Rect.fromLTWH(16, 204.5, 30, 30),
+        Rect.fromLTWH(219, 208.5, 22, 22),
       ),
       (
         'Vacinas',
         Rect.fromLTWH(0, 368, 263, 59),
-        Rect.fromLTWH(16.669, 383, 31.181, 30),
-        Rect.fromLTWH(226.345, 389.735, 8.008, 16.63),
+        Rect.fromLTWH(16, 382.5, 30, 30),
+        Rect.fromLTWH(219, 386.5, 22, 22),
       ),
       (
         'Microchipagem',
         Rect.fromLTWH(0, 546, 300, 59),
-        Rect.fromLTWH(16, 560, 30, 30),
-        Rect.fromLTWH(259, 567, 16, 16),
+        Rect.fromLTWH(16, 560.5, 30, 30),
+        Rect.fromLTWH(259, 567.5, 16, 16),
       ),
       (
         'Atestados',
-        Rect.fromLTWH(-5, 627, 305, 59),
-        Rect.fromLTWH(18, 642, 26, 29),
-        Rect.fromLTWH(259, 648, 16, 16),
+        Rect.fromLTWH(0, 627, 300, 59),
+        Rect.fromLTWH(16, 641.5, 30, 30),
+        Rect.fromLTWH(259, 648.5, 16, 16),
       ),
     ];
 

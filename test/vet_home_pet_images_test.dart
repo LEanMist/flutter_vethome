@@ -281,7 +281,7 @@ void main() {
     await tester.ensureVisible(race);
     await tester.enterText(race, 'SRD');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('SRD / Sem raça definida').last);
+    await tester.tap(find.text('Sem raça definida (SRD)').last);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Salvar alterações'));
     await tester.pumpAndSettle();

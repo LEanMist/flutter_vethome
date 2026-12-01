@@ -189,9 +189,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('aviso do Login fica entre a barra de status e a pata', (
-    tester,
-  ) async {
+  testWidgets('Login mantém a pata abaixo da barra de status', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 24);
@@ -206,12 +204,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final notice = tester.getRect(find.byType(DemoModeNotice));
+    expect(find.byType(DemoModeNotice), findsNothing);
     final paw = tester.getRect(
       find.image(const AssetImage('assets/imagens/figma/frame-35.png')),
     );
-    expect(notice.top, 32);
-    expect(notice.bottom, lessThanOrEqualTo(paw.top));
+    expect(paw.top, greaterThan(24));
     expect(tester.takeException(), isNull);
   });
 
@@ -486,7 +483,7 @@ void main() {
     }
   });
 
-  testWidgets('aviso inteiro permanece legível com texto a 200%', (
+  testWidgets('informação local fica no diálogo de contas em texto a 200%', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -505,13 +502,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final notice = find.text('Demonstração · use dados fictícios');
-    final paragraph = tester.renderObject<RenderParagraph>(notice);
-    final bounds = tester.getRect(notice);
-    expect(paragraph.didExceedMaxLines, isFalse);
+    expect(find.text('Demonstração · use dados fictícios'), findsNothing);
+    final accounts = find.text('Contas da demonstração');
+    await tester.ensureVisible(accounts);
+    await tester.tap(accounts);
+    await tester.pumpAndSettle();
     expect(
-      bounds.height,
-      greaterThanOrEqualTo(paragraph.getMaxIntrinsicHeight(bounds.width) - .01),
+      find.textContaining(
+        'Mensagens e consultas não são enviadas a um servidor',
+        findRichText: true,
+      ),
+      findsOneWidget,
     );
     expect(tester.takeException(), isNull);
   });

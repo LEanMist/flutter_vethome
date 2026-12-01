@@ -161,32 +161,115 @@ String normalizedText(String text) {
   return result;
 }
 
-List<String> breedsFor(String species) => species.toLowerCase().contains('gato')
-    ? const [
-        'SRD / Sem raça definida',
-        'Siamês',
-        'Persa',
-        'Maine Coon',
-        'Ragdoll',
-        'Bengal',
-        'Sphynx',
-        'British Shorthair',
-      ]
-    : const [
-        'SRD / Sem raça definida',
-        'Golden Retriever',
-        'Labrador Retriever',
-        'Lulu da Pomerânia',
-        'Poodle',
-        'Shih Tzu',
-        'Yorkshire Terrier',
-        'Bulldog',
-        'Beagle',
-        'Pastor Alemão',
-        'Dachshund',
-        'Rottweiler',
-        'Border Collie',
-      ];
+const _mixedBreed = 'Sem raça definida (SRD)';
+
+const _dogBreeds = [
+  'Akita',
+  'American Staffordshire Terrier',
+  'Basset Hound',
+  'Beagle',
+  'Bichon Frisé',
+  'Border Collie',
+  'Boston Terrier',
+  'Boxer',
+  'Bulldog Francês',
+  'Bulldog Inglês',
+  'Cane Corso',
+  'Chihuahua',
+  'Chow Chow',
+  'Cocker Spaniel Inglês',
+  'Dachshund',
+  'Dálmata',
+  'Dobermann',
+  'Dogue Alemão',
+  'Fila Brasileiro',
+  'Fox Terrier',
+  'Galgo Italiano',
+  'Golden Retriever',
+  'Husky Siberiano',
+  'Jack Russell Terrier',
+  'Labrador Retriever',
+  'Lhasa Apso',
+  'Lulu-da-Pomerânia',
+  'Maltês',
+  'Pastor Alemão',
+  'Pastor Australiano',
+  'Pastor Belga Malinois',
+  'Pequinês',
+  'Pinscher Miniatura',
+  'Poodle',
+  'Pug',
+  'Rottweiler',
+  'Samoieda',
+  'São Bernardo',
+  'Schnauzer Miniatura',
+  'Shiba Inu',
+  'Shih Tzu',
+  'Spitz Alemão',
+  'Terrier Brasileiro',
+  'Weimaraner',
+  'Whippet',
+  'Yorkshire Terrier',
+];
+
+const _catBreeds = [
+  'Abissínio',
+  'American Shorthair',
+  'Angorá Turco',
+  'Azul Russo',
+  'Balinês',
+  'Bengal',
+  'Bombaim',
+  'British Shorthair',
+  'Burmês',
+  'Chartreux',
+  'Cornish Rex',
+  'Devon Rex',
+  'Exótico de Pelo Curto',
+  'Himalaio',
+  'Korat',
+  'Maine Coon',
+  'Manx',
+  'Mau Egípcio',
+  'Norueguês da Floresta',
+  'Ocicat',
+  'Oriental de Pelo Curto',
+  'Persa',
+  'Ragdoll',
+  'Sagrado da Birmânia',
+  'Scottish Fold',
+  'Siamês',
+  'Siberiano',
+  'Somali',
+  'Sphynx',
+  'Tonquinês',
+  'Van Turco',
+];
+
+List<String> breedsFor(String species) => switch (normalizedText(species)) {
+  'cachorro' || 'cao' => const [_mixedBreed, ..._dogBreeds],
+  'gato' => const [_mixedBreed, ..._catBreeds],
+  _ => const [_mixedBreed],
+};
+
+/// Prefix matches come first, followed by matches elsewhere in the name.
+Iterable<String> matchingSuggestions(List<String> options, String input) sync* {
+  final query = normalizedText(input);
+  if (query.isEmpty) {
+    if (options.contains(_mixedBreed)) yield _mixedBreed;
+    return;
+  }
+  final partial = <String>[];
+  for (final option in options) {
+    final label = normalizedText(option);
+    if (label.startsWith(query)) {
+      yield option;
+    } else if (label.contains(query)) {
+      partial.add(option);
+    }
+  }
+  yield* partial;
+}
 
 /// Input in kilograms: one decimal separator, never thousands/grouping.
 double? parsePetWeight(String text) {

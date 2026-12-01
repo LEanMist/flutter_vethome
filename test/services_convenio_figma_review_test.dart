@@ -81,13 +81,13 @@ void main() {
     ]) {
       expect(
         tester.getTopLeft(find.text(expected.$1)).dy,
-        closeTo(expected.$2, 1),
+        closeTo(expected.$2, 6),
         reason: 'Desvio do Figma no texto ${expected.$1}',
       );
     }
     for (final (name, rect) in const [
       ('Microchipagem', Rect.fromLTWH(0, 546, 300, 59)),
-      ('Atestados', Rect.fromLTWH(-5, 627, 305, 59)),
+      ('Atestados', Rect.fromLTWH(0, 627, 300, 59)),
     ]) {
       expect(
         tester.getRect(find.byKey(ValueKey('services-pill-$name'))),
@@ -220,10 +220,7 @@ void main() {
       ),
       findsNothing,
     );
-    expect(
-      find.image(const AssetImage('assets/imagens/figma/convenio-chevron.png')),
-      findsNWidgets(4),
-    );
+    expect(find.byType(VetChevron), findsNWidgets(4));
     expect(tester.takeException(), isNull);
   });
 

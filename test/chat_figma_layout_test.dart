@@ -43,7 +43,7 @@ void main() {
       find.byKey(const ValueKey('chat-conversation-card')),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('chat-locality-notice')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-locality-notice')), findsNothing);
     expect(
       tester.widget<VetBottomNav>(find.byType(VetBottomNav)).selectedIndex,
       2,
@@ -258,7 +258,7 @@ void main() {
       tester.getTopLeft(receivedBubble).dx,
       lessThan(tester.getTopLeft(sentBubble).dx),
     );
-    expect(find.byKey(const ValueKey('chat-locality-notice')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-locality-notice')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -293,14 +293,11 @@ void main() {
         final card = tester.getRect(
           find.byKey(const ValueKey('chat-conversation-card')),
         );
-        final notice = tester.getRect(
-          find.byKey(const ValueKey('chat-locality-notice')),
-        );
         final composer = tester.getRect(
           find.byKey(const ValueKey('chat-composer')),
         );
         expect(card.height, greaterThanOrEqualTo(420));
-        expect(notice.bottom, lessThanOrEqualTo(composer.top));
+        expect(card.top, lessThanOrEqualTo(composer.top));
         expect(composer.bottom, lessThanOrEqualTo(card.bottom + 0.1));
 
         final field = find.byType(TextField);
@@ -373,7 +370,7 @@ void main() {
     expect(VetRepository.chatMessages.last.text, 'Mensagem por Enter');
     expect(VetRepository.chatMessages.last.fromClient, isTrue);
     expect(find.text('Mensagem por Enter'), findsOneWidget);
-    expect(find.byKey(const ValueKey('chat-locality-notice')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-locality-notice')), findsNothing);
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller?.text,
       '',
